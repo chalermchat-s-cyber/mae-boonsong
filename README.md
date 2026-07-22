@@ -126,6 +126,7 @@ petto/
 | `--rust` / `--rust-dim` | ≈ `#C76B3F` / `#9D5530` | accent burnt-orange + hover |
 
 - **Light-only โดยตั้งใจ** — "retail vibe is daylight" (ไม่มี dark theme)
+- **รายละเอียดเต็ม + เหตุผลการออกแบบ**: [docs/design.md](docs/design.md)
 - **ฟอนต์**: Plus Jakarta Sans คุม hierarchy ทั้งหมดด้วย weight · LINE Seed Sans TH สำหรับภาษาไทย (local woff2) · Outfit เป็น mono/label — **ไม่ใช้ italic display serif** (จงใจแหกไลน์แบรนด์ VEYRA/MOTORE/PRIM)
 - Animation tokens: `--animate-fade-in-up`, `--animate-marquee`
 
@@ -170,4 +171,4 @@ BUMP=minor ./scripts/deploy.sh deploy
 
 - **Internal Uplift project** — © Uplift Technology Co., Ltd. · All rights reserved (ยังไม่ได้เลือกไฟล์ LICENSE อย่างเป็นทางการ)
 - **LINE Seed Sans TH** ใน `public/fonts/LINESeedSans/` เป็นฟอนต์ลิขสิทธิ์ของ LINE Corporation — ใช้ภายใน org เท่านั้น ห้าม redistribute
-- คำแนะนำสำหรับ Claude Code / เอเจนต์อยู่ใน [CLAUDE.md](CLAUDE.md)
+- คำแนะนำสำหรับ Claude Code / เอเจนต์อยู่ใน [CLAUDE.md](CLAUDE.md) · design system ฉบับละเอียดอยู่ใน [docs/design.md](docs/design.md)

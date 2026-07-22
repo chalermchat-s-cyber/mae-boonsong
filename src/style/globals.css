@@ -1,0 +1,222 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─── PETTO — Bangkok dog-food retailer ─────────────────────────
+ * Retro-pet-magazine minimal. Bone white + carbon + burnt-orange.
+ * No italic display serif (intentional break from VEYRA/MOTORE/PRIM
+ * brand line). Plus Jakarta Sans drives all hierarchy via weight.
+ * ─────────────────────────────────────────────────────────────── */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-bone: var(--bone);
+  --color-paper: var(--paper);
+  --color-carbon: var(--carbon);
+  --color-stone: var(--stone);
+  --color-rust: var(--rust);
+  --color-rust-dim: var(--rust-dim);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-jakarta), var(--font-line-seed), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-thai: var(--font-line-seed), var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-outfit), 'SF Mono', 'JetBrains Mono', monospace;
+
+  --animate-fade-in-up: fade-in-up 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-marquee: marquee var(--duration, 50s) linear infinite;
+
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-100% - var(--gap, 4rem))); }
+  }
+}
+
+/* ─── PETTO — light only (retail vibe is daylight) ─── */
+:root {
+  --radius: 0.25rem;
+
+  --bone: oklch(0.97 0.005 80);            /* ≈ #FAFAF7 page bg */
+  --paper: oklch(0.99 0.005 85);           /* ≈ #FBFAF6 elevated */
+  --carbon: oklch(0.18 0.005 60);          /* ≈ #1A1A1A near-black */
+  --stone: oklch(0.55 0.008 60);           /* ≈ #76746E muted */
+  --rust: oklch(0.62 0.13 50);             /* ≈ #C76B3F burnt orange */
+  --rust-dim: oklch(0.50 0.12 48);         /* ≈ #9D5530 hover */
+
+  --background: var(--bone);
+  --foreground: var(--carbon);
+  --card: var(--paper);
+  --card-foreground: var(--carbon);
+  --popover: var(--paper);
+  --popover-foreground: var(--carbon);
+  --primary: var(--carbon);
+  --primary-foreground: var(--bone);
+  --secondary: oklch(0.93 0.005 80);
+  --secondary-foreground: var(--carbon);
+  --muted: oklch(0.94 0.005 80);
+  --muted-foreground: var(--stone);
+  --accent: var(--rust);
+  --accent-foreground: var(--bone);
+  --destructive: oklch(0.55 0.20 25);
+  --success: oklch(0.55 0.12 145);
+  --warning: oklch(0.75 0.14 80);
+  --border: oklch(0.88 0.005 60);
+  --input: oklch(0.91 0.005 60);
+  --ring: var(--rust);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html {
+    overflow-x: hidden;
+    overflow-y: scroll;
+    overscroll-behavior-x: none;
+    scrollbar-gutter: stable;
+    color-scheme: light;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    max-width: 100%;
+    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.012em;
+  }
+  ::selection { background: oklch(0.62 0.13 50 / 28%); }
+
+  .font-thai { font-family: var(--font-thai); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Bone glass — fixed navbar over bone bg ─── */
+.glass-bone {
+  background: oklch(0.97 0.005 80 / 78%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid oklch(0 0 0 / 6%);
+}
+
+/* ─── Eyebrow label (no italic display brand line break) ─── */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--rust);
+}
+
+@media (min-width: 768px) {
+  .label { font-size: 0.75rem; letter-spacing: 0.4em; }
+}
+
+/* ─── Rust micro-rule for section dividers ─── */
+.rust-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(0.62 0.13 50 / 60%) 18%,
+    oklch(0.62 0.13 50 / 60%) 82%,
+    transparent
+  );
+}
+
+/* ─── Marquee mask ─── */
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ─── Tactile button feedback ─── */
+.btn-tactile {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              color 0.18s ease;
+}
+.btn-tactile:active { transform: translateY(1px) scale(0.985); }
+
+/* ─── Display style — weight-driven, no italic serif decoration ─── */
+.display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+}
+
+/* ─── Eyebrow — mono micro-label like .label but colour comes from the caller ─── */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* ─── Admin DataTable utilities (core table ported from fwms) ─── */
+
+/* Widens only the tap area to ≥44px, and only on touch pointers. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 3%),
+    0 4px 12px oklch(0 0 0 / 4%),
+    0 12px 32px oklch(0 0 0 / 6%);
+}
+
+/* เงาลอยด้านซ้ายของ action column ที่ปักขวา — ใช้เฉพาะตอนตารางกว้างเกินกรอบ */
+@utility shadow-float-left {
+  box-shadow: -16px 0 22px -8px oklch(0 0 0 / 12%);
+}

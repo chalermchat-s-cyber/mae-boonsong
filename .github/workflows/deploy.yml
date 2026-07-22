@@ -1,0 +1,87 @@
+name: Deploy petto (production · Vercel)
+
+# Vercel deploy on the self-hosted org runner + upliftcontrolversion tag bump.
+# The runner builds with NEXT_PUBLIC_APP_VERSION baked in, deploys the prebuilt
+# output to Vercel production, pushes the vX.Y.Z tag ONLY on success, then
+# publishes a GitHub Release from that tag. The heavy lifting lives in
+# scripts/deploy.sh, so a GHA deploy is identical to a manual
+# `VERCEL_TOKEN=… ./scripts/deploy.sh deploy`.
+#
+# Secrets: VERCEL_TOKEN is inherited from the org (uplift-technology-company-limited,
+# ALL repos). VERCEL_ORG_ID / VERCEL_PROJECT_ID are per-repo (from .vercel/project.json).
+#
+# Branch gate: feature → dev → main → deploy from main. This workflow only ever
+# runs against main.
+
+on:
+  # TODO(first-run): arm auto-deploy after the first workflow_dispatch run is
+  # verified green (tag pushed + footer shows the new vX.Y.Z):
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump for this deploy (git tag vX.Y.Z)"
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+
+concurrency:
+  group: deploy-petto-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Typecheck gate → build → Vercel prod (+ version tag + Release)
+    runs-on: [self-hosted, linux, arm64, uplift-deploy]
+    timeout-minutes: 20
+
+    permissions:
+      contents: write # deploy.sh auto-bumps + pushes the vX.Y.Z release tag + publishes the Release
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}          # inherited from the ORG
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history + tags for the version bump
+
+      - name: Guard — must be on main
+        env:
+          GH_REF: ${{ github.ref }} # route through env, never inline in run:
+        run: |
+          if [ "$GH_REF" != "refs/heads/main" ]; then
+            echo "::error::Deploy must run from main (got $GH_REF). Branch gate: feature → dev → main → deploy."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint (non-gating)
+        continue-on-error: true
+        run: bun run lint
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Deploy (scripts/deploy.sh)
+        env:
+          BUMP: ${{ github.event.inputs.bump }}
+          GH_TOKEN: ${{ github.token }} # publish_release → GitHub Release from the new tag
+        run: ./scripts/deploy.sh deploy
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://petto.uplifttech.dev/ || echo 000)
+            echo "attempt $i → HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 8
+          done
+          echo "::error::petto did not return 200 after deploy"
+          exit 1

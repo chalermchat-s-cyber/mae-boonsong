@@ -1,11 +1,10 @@
 name: Deploy petto (production · Vercel)
 
-# Vercel deploy on the self-hosted org runner + upliftcontrolversion tag bump.
-# The runner builds with NEXT_PUBLIC_APP_VERSION baked in, deploys the prebuilt
-# output to Vercel production, pushes the vX.Y.Z tag ONLY on success, then
-# publishes a GitHub Release from that tag. The heavy lifting lives in
-# scripts/deploy.sh, so a GHA deploy is identical to a manual
-# `VERCEL_TOKEN=… ./scripts/deploy.sh deploy`.
+# Vercel deploy on the self-hosted org runner + upliftcontrolversion version
+# contract, all steps inline in this workflow (explicit-steps style — no
+# scripts/deploy.sh wrapper): typecheck gate → compute vX.Y.Z → build with the
+# version baked in → vercel deploy --prebuilt --prod → push the tag ONLY on
+# success → publish a GitHub Release from the tag → smoke test.
 #
 # Secrets: VERCEL_TOKEN is inherited from the org (uplift-technology-company-limited,
 # ALL repos). VERCEL_ORG_ID / VERCEL_PROJECT_ID are per-repo (from .vercel/project.json).
@@ -37,7 +36,7 @@ jobs:
     timeout-minutes: 20
 
     permissions:
-      contents: write # deploy.sh auto-bumps + pushes the vX.Y.Z release tag + publishes the Release
+      contents: write # push the vX.Y.Z release tag + publish the GitHub Release
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}          # inherited from the ORG
@@ -69,11 +68,63 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
-      - name: Deploy (scripts/deploy.sh)
+      - name: Compute release version
+        id: ver
         env:
           BUMP: ${{ github.event.inputs.bump }}
-          GH_TOKEN: ${{ github.token }} # publish_release → GitHub Release from the new tag
-        run: ./scripts/deploy.sh deploy
+        run: |
+          git fetch --tags --quiet origin || true
+          # sort -V = global highest semver; `git describe` is topology-nearest
+          # and can pick a lower base → non-monotonic version.
+          LATEST=$(git tag --list 'v*' | sort -V | tail -n1)
+          LATEST=${LATEST:-v0.0.0}
+          IFS='.' read -r MAJ MIN PAT <<< "${LATEST#v}"
+          case "$BUMP" in
+            major) MAJ=$((MAJ+1)); MIN=0; PAT=0 ;;
+            minor) MIN=$((MIN+1)); PAT=0 ;;
+            *)     PAT=$((PAT+1)) ;;   # default patch (also push:main with no input)
+          esac
+          TAG="v$MAJ.$MIN.$PAT"
+          while git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; do PAT=$((PAT+1)); TAG="v$MAJ.$MIN.$PAT"; done
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Version: $TAG (bump=${BUMP:-patch})"
+
+      - name: Pull Vercel project settings (production)
+        run: bunx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build on the runner (version baked in)
+        env:
+          NEXT_PUBLIC_APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: bunx vercel@latest build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy prebuilt to production
+        run: bunx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Push release tag (only after a successful deploy)
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          git config user.name  "uplift-deploy"
+          git config user.email "deploy@uplifttech.co"
+          git tag -a "$TAG" -m "$TAG — automated Vercel deploy"
+          git push origin "$TAG"
+
+      - name: Publish GitHub Release (best-effort)
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # curl, not `gh` — the self-hosted runner has no gh CLI. Never fails
+          # the deploy; a missed Release can be backfilled from the tag.
+          curl -sf -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/releases" \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"generate_release_notes\":true}" >/dev/null \
+            && echo "Published Release $TAG" \
+            || echo "::warning::Could not publish Release $TAG (non-fatal)"
 
       - name: Smoke test
         run: |

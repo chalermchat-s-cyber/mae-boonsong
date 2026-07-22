@@ -77,9 +77,8 @@ Dashboard, สินค้า, ออเดอร์, ลูกค้า, โป
 
 ```
 petto/
-├── .github/workflows/deploy.yml   # GHA → Vercel prod + version tag + GitHub Release
+├── .github/workflows/deploy.yml   # GHA → Vercel prod + version tag + GitHub Release (ทุก step inline ใน yml)
 ├── scripts/
-│   ├── deploy.sh                  # Vercel deploy + auto-bump vX.Y.Z (upliftcontrolversion)
 │   ├── screenshot.mjs             # visual QA — full-page/section/mobile
 │   └── screen.mjs                 # visual QA แบบเร็ว
 ├── public/
@@ -134,17 +133,13 @@ petto/
 
 > ⚠️ **ห้าม deploy มือ** — ทุก deploy วิ่งผ่าน GitHub Actions (Jenkins ถูก retire ทั้ง org แล้ว ไฟล์ `Jenkinsfile` ในรีโปเป็น tombstone เฉย ๆ) และ **deploy จาก `main` เท่านั้น** ตาม branch gate `feature → dev → main`
 
-Pipeline: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) รันบน self-hosted runner (`[self-hosted, linux, arm64, uplift-deploy]`) → typecheck gate → build บน runner (bake `NEXT_PUBLIC_APP_VERSION`) → `vercel deploy --prebuilt --prod` → **push tag `vX.Y.Z`เฉพาะเมื่อ deploy สำเร็จ** → **publish GitHub Release** จาก tag อัตโนมัติ → smoke test ที่โดเมนจริง
+Pipeline: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) — **ทุก step เขียน inline ใน yml** (ไม่มี wrapper script) รันบน self-hosted runner (`[self-hosted, linux, arm64, uplift-deploy]`) → typecheck gate → compute version → build บน runner (bake `NEXT_PUBLIC_APP_VERSION`) → `vercel deploy --prebuilt --prod` → **push tag `vX.Y.Z` เฉพาะเมื่อ deploy สำเร็จ** → **publish GitHub Release** จาก tag อัตโนมัติ → smoke test ที่โดเมนจริง
 
 **Version contract (upliftcontrolversion):** git tag `vX.Y.Z` คือ source of truth ของสิ่งที่ deploy — auto-bump ทุก deploy (`patch` เป็น default, เลือก `minor`/`major` ตอนสั่งรัน) เลขเวอร์ชันถูก bake เข้า bundle และโชว์ที่ footer ของเว็บ
 
 ```bash
-# สั่ง deploy จาก GHA (ครั้งแรกต้องเป็น workflow_dispatch เสมอ)
+# สั่ง deploy (ครั้งแรกต้องเป็น workflow_dispatch เสมอ)
 gh workflow run deploy.yml -R uplift-technology-company-limited/petto -f bump=patch
-
-# หรือรันจากเครื่อง (ต้องมี VERCEL_TOKEN ใน .env — ดู .env.example)
-./scripts/deploy.sh deploy
-BUMP=minor ./scripts/deploy.sh deploy
 ```
 
 ### Bootstrap checklist (ยังเหลือก่อน deploy ครั้งแรกได้จริง)

@@ -1,0 +1,425 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Landmark,
+  LogOut,
+  PackageCheck,
+  Paperclip,
+  QrCode,
+  Repeat,
+} from "lucide-react";
+
+import { StatusPill } from "@/components/admin/AdminShell";
+import { ProviderIcon } from "@/components/marks/ProviderIcon";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import {
+  LOGIN_PROVIDER,
+  ORDER_STATUS,
+  thb,
+  type Customer,
+  type Order,
+  type OrderPaymentMethod,
+} from "../admin/_data";
+
+type Profile = { user: Customer; orders: Order[] };
+
+type PaymentMethods = {
+  bankTransfer: { bank: string; accountNumber: string; accountName: string } | null;
+  promptpay: { id: string; accountName: string; qrImage: string | null } | null;
+};
+
+export default function ProfilePage() {
+  const [profile, setProfile] = React.useState<Profile | null>(null);
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/profile")
+      .then((res) => res.json())
+      .then(setProfile);
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  // pay dialog — เลือกวิธีตามที่ร้านตั้งไว้ + แนบสลิป
+  const [paying, setPaying] = React.useState<Order | null>(null);
+  const [methods, setMethods] = React.useState<PaymentMethods | null>(null);
+  const [method, setMethod] = React.useState<OrderPaymentMethod | null>(null);
+  const [slip, setSlip] = React.useState<File | null>(null);
+  const [payError, setPayError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const slipInputRef = React.useRef<HTMLInputElement>(null);
+
+  const openPay = (o: Order) => {
+    setPaying(o);
+    setMethod(null);
+    setSlip(null);
+    setPayError(null);
+    void fetch("/api/payment-methods")
+      .then((res) => res.json())
+      .then((m: PaymentMethods) => {
+        setMethods(m);
+        setMethod(m.promptpay ? "promptpay" : m.bankTransfer ? "bank" : null);
+      });
+  };
+
+  // จัดส่งแล้ว → ลูกค้ากดยืนยันรับของ (ลง statusLog ฝั่ง server)
+  const confirmReceived = async (o: Order) => {
+    await fetch(`/api/profile/orders/${o.id}/confirm`, { method: "POST" });
+    refresh();
+  };
+
+  const submitPay = async () => {
+    if (!paying) return;
+    if (!method) {
+      setPayError("กรุณาเลือกวิธีชำระเงิน");
+      return;
+    }
+    if (!slip) {
+      setPayError("กรุณาแนบรูปหลักฐานการชำระเงิน (สลิป)");
+      return;
+    }
+    setSubmitting(true);
+    const form = new FormData();
+    form.append("method", method);
+    form.append("slip", slip);
+    await fetch(`/api/profile/orders/${paying.id}/pay`, {
+      method: "POST",
+      body: form,
+    });
+    setSubmitting(false);
+    setPaying(null);
+    refresh();
+  };
+
+  const user = profile?.user;
+
+  return (
+    <div className="min-h-[100dvh] bg-bone text-carbon">
+      {/* ── header ── */}
+      <header className="glass-bone sticky top-0 z-20 border-b-0">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm text-stone transition-colors hover:text-carbon"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> กลับหน้าร้าน
+          </Link>
+          <span className="display text-lg tracking-tight">PETTO</span>
+          <Link
+            href="/signin"
+            className="inline-flex items-center gap-1.5 text-sm text-stone transition-colors hover:text-rust"
+          >
+            <LogOut className="size-4" aria-hidden /> ออกจากระบบ
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl space-y-6 px-5 py-8">
+        <div>
+          <p className="eyebrow text-rust">My account</p>
+          <h1 className="display mt-1 text-3xl tracking-tight">บัญชีของฉัน</h1>
+        </div>
+
+        {/* ── profile card ── */}
+        <section className="rounded-lg border border-carbon/10 bg-paper p-5">
+          {user ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="grid size-16 shrink-0 place-items-center rounded-full bg-rust/10 text-xl font-bold text-rust">
+                {user.name.trim().charAt(0)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                  {user.name}
+                  {user.subscriber ? (
+                    <StatusPill tone="warning">
+                      <Repeat className="mr-1 size-3" aria-hidden /> สมาชิกรายรอบ
+                    </StatusPill>
+                  ) : (
+                    <StatusPill tone="muted">ลูกค้าทั่วไป</StatusPill>
+                  )}
+                </p>
+                <p className="mt-0.5 text-sm text-stone">{user.email}</p>
+                <p className="mt-1 flex items-center gap-2 text-xs text-stone">
+                  <ProviderIcon
+                    provider={user.provider}
+                    label={LOGIN_PROVIDER[user.provider].th}
+                    className="size-6 [&_svg]:size-3.5"
+                  />
+                  เข้าสู่ระบบผ่าน {LOGIN_PROVIDER[user.provider].th} · สมัครเมื่อ{" "}
+                  {user.joined}
+                </p>
+              </div>
+              <div className="flex gap-6 text-center">
+                <div>
+                  <p className="display text-2xl">{user.orders}</p>
+                  <p className="text-xs text-stone">ออเดอร์</p>
+                </div>
+                <div>
+                  <p className="display text-2xl">฿{thb(user.spent)}</p>
+                  <p className="text-xs text-stone">ใช้จ่ายรวม</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-16 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-4 w-64" />
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ── purchase history ── */}
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-stone">
+            ประวัติการสั่งซื้อ
+          </h2>
+          {profile == null ? (
+            <div className="space-y-2">
+              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-20 w-full rounded-lg" />
+            </div>
+          ) : profile.orders.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-carbon/15 bg-paper px-5 py-10 text-center text-sm text-stone">
+              ยังไม่มีออเดอร์ —{" "}
+              <Link href="/#shop" className="text-rust underline-offset-4 hover:underline">
+                เลือกซื้อสินค้า
+              </Link>
+            </div>
+          ) : (
+            profile.orders.map((o) => (
+              <article
+                key={o.id}
+                className="rounded-lg border border-carbon/10 bg-paper p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2.5">
+                    <span className="font-mono text-xs font-medium">{o.id}</span>
+                    <span className="text-xs text-stone">{o.date}</span>
+                    {o.subscription && (
+                      <span className="inline-flex items-center gap-1 text-xs text-rust">
+                        <Repeat className="size-3" aria-hidden /> รายรอบ
+                      </span>
+                    )}
+                  </p>
+                  <StatusPill tone={ORDER_STATUS[o.status].tone}>
+                    {ORDER_STATUS[o.status].th}
+                  </StatusPill>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {o.lines.map((l, i) => (
+                    <div
+                      key={`${l.name}-${i}`}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Avatar className="size-9 rounded-md border border-carbon/10 bg-bone">
+                          <AvatarImage src={l.image} alt="" />
+                          <AvatarFallback className="rounded-md bg-bone text-[10px]">
+                            {l.name.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate">{l.name}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-stone">
+                        ×{l.qty}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 space-y-1 border-t border-carbon/[0.07] pt-2.5 text-sm">
+                  {o.discount > 0 && (
+                    <div className="flex items-center justify-between text-rust">
+                      <span>
+                        ส่วนลด
+                        {o.promoCode ? (
+                          <span className="ml-1.5 rounded-sm bg-rust/10 px-1.5 py-0.5 font-mono text-[11px]">
+                            {o.promoCode}
+                          </span>
+                        ) : o.subscription ? (
+                          <span className="ml-1.5 text-xs">(สมาชิกรายรอบ)</span>
+                        ) : null}
+                      </span>
+                      <span className="tabular-nums">−฿{thb(o.discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone">{o.items} ชิ้น</span>
+                    <span className="font-semibold tabular-nums">
+                      ฿{thb(o.total)}
+                    </span>
+                  </div>
+                </div>
+
+                {o.status === "pending" &&
+                  (o.payment.slipUrl ? (
+                    <p className="mt-3 flex items-center gap-1.5 rounded-md bg-carbon/[0.04] px-3 py-2 text-xs text-stone">
+                      <Paperclip className="size-3.5" aria-hidden />
+                      แนบสลิปแล้ว — รอร้านตรวจสอบและยืนยันการชำระเงิน
+                    </p>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="btn-tactile mt-3 w-full sm:w-auto"
+                      onClick={() => openPay(o)}
+                    >
+                      ชำระเงิน ฿{thb(o.total)}
+                    </Button>
+                  ))}
+
+                {o.status === "shipped" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="btn-tactile mt-3 w-full sm:w-auto"
+                    onClick={() => void confirmReceived(o)}
+                  >
+                    <PackageCheck className="size-4" aria-hidden />
+                    ยืนยันรับสินค้าแล้ว
+                  </Button>
+                )}
+              </article>
+            ))
+          )}
+        </section>
+      </main>
+
+      {/* ── pay dialog ── */}
+      <FormDialog
+        open={paying != null}
+        onOpenChange={(open) => {
+          if (!open) setPaying(null);
+        }}
+        title={`ชำระเงิน ${paying?.id ?? ""}`}
+        description={
+          paying ? `ยอดที่ต้องชำระ ฿${thb(paying.total)}` : undefined
+        }
+        onSave={submitPay}
+        saving={submitting}
+        saveLabel="ส่งหลักฐานการชำระเงิน"
+        scrollable
+      >
+        {methods == null ? (
+          <div className="space-y-2">
+            <Skeleton className="h-14 w-full rounded-md" />
+            <Skeleton className="h-14 w-full rounded-md" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* วิธีชำระตามที่ร้านเปิดไว้ในตั้งค่า */}
+            <div className="space-y-1.5">
+              <Label>เลือกวิธีชำระเงิน</Label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {methods.promptpay && (
+                  <button
+                    type="button"
+                    onClick={() => setMethod("promptpay")}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-sm transition-colors",
+                      method === "promptpay"
+                        ? "border-rust bg-rust/5 text-carbon"
+                        : "border-carbon/15 bg-bone text-stone hover:border-carbon/30",
+                    )}
+                  >
+                    <QrCode className="size-4 shrink-0 text-rust" aria-hidden />
+                    PromptPay
+                  </button>
+                )}
+                {methods.bankTransfer && (
+                  <button
+                    type="button"
+                    onClick={() => setMethod("bank")}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-sm transition-colors",
+                      method === "bank"
+                        ? "border-rust bg-rust/5 text-carbon"
+                        : "border-carbon/15 bg-bone text-stone hover:border-carbon/30",
+                    )}
+                  >
+                    <Landmark className="size-4 shrink-0 text-rust" aria-hidden />
+                    โอนผ่านธนาคาร
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* รายละเอียดตามวิธีที่เลือก */}
+            {method === "promptpay" && methods.promptpay && (
+              <div className="rounded-md border border-carbon/10 bg-bone p-4 text-center">
+                {methods.promptpay.qrImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={methods.promptpay.qrImage}
+                    alt="PromptPay QR"
+                    className="mx-auto max-h-56 rounded-md border border-carbon/10 bg-paper object-contain"
+                  />
+                ) : (
+                  <p className="text-sm text-stone">
+                    (ร้านยังไม่ได้อัปโหลดภาพ QR — โอนด้วยหมายเลขด้านล่าง)
+                  </p>
+                )}
+                <p className="mt-3 font-mono text-lg font-semibold tracking-wide text-carbon">
+                  {methods.promptpay.id}
+                </p>
+                <p className="text-xs text-stone">{methods.promptpay.accountName}</p>
+              </div>
+            )}
+            {method === "bank" && methods.bankTransfer && (
+              <div className="space-y-1 rounded-md border border-carbon/10 bg-bone p-4 text-sm">
+                <p className="text-stone">{methods.bankTransfer.bank}</p>
+                <p className="font-mono text-lg font-semibold tracking-wide text-carbon">
+                  {methods.bankTransfer.accountNumber}
+                </p>
+                <p className="text-xs text-stone">{methods.bankTransfer.accountName}</p>
+              </div>
+            )}
+
+            {/* แนบสลิป */}
+            <div className="space-y-1.5">
+              <Label>หลักฐานการชำระเงิน (สลิป)</Label>
+              <input
+                ref={slipInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  setSlip(e.target.files?.[0] ?? null);
+                  setPayError(null);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => slipInputRef.current?.click()}
+                className={cn(
+                  "flex w-full items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm transition-colors",
+                  slip
+                    ? "border-rust/50 bg-rust/5 text-carbon"
+                    : "border-carbon/20 bg-bone text-stone hover:border-carbon/40",
+                )}
+              >
+                <Paperclip className="size-4" aria-hidden />
+                {slip ? slip.name : "แตะเพื่อแนบรูปสลิป"}
+              </button>
+              {payError && <p className="text-xs text-destructive">{payError}</p>}
+              <p className="text-xs text-stone">
+                หลังส่งสลิป ร้านจะตรวจสอบและยืนยันการชำระเงินภายใน 24 ชม.
+              </p>
+            </div>
+          </div>
+        )}
+      </FormDialog>
+    </div>
+  );
+}

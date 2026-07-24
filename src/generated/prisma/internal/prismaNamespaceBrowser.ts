@@ -51,9 +51,11 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  AdminAuditLog: 'AdminAuditLog',
   Product: 'Product',
   ProductVariant: 'ProductVariant',
   StockMovement: 'StockMovement',
+  MediaAsset: 'MediaAsset',
   Order: 'Order',
   OrderItem: 'OrderItem',
   OrderStatusHistory: 'OrderStatusHistory',
@@ -65,7 +67,11 @@ export const ModelName = {
   Permission: 'Permission',
   UserRole: 'UserRole',
   RolePermission: 'RolePermission',
-  StoreSetting: 'StoreSetting'
+  StoreSetting: 'StoreSetting',
+  Subscription: 'Subscription',
+  SubscriptionItem: 'SubscriptionItem',
+  ProductCategory: 'ProductCategory',
+  ProductLifeStage: 'ProductLifeStage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -84,8 +90,26 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const AdminAuditLogScalarFieldEnum = {
+  id: 'id',
+  actorId: 'actorId',
+  action: 'action',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  before: 'before',
+  after: 'after',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  createdAt: 'createdAt'
+} as const
+
+export type AdminAuditLogScalarFieldEnum = (typeof AdminAuditLogScalarFieldEnum)[keyof typeof AdminAuditLogScalarFieldEnum]
+
+
 export const ProductScalarFieldEnum = {
   id: 'id',
+  categoryId: 'categoryId',
+  lifeStageId: 'lifeStageId',
   data: 'data',
   active: 'active',
   createdAt: 'createdAt',
@@ -125,6 +149,25 @@ export const StockMovementScalarFieldEnum = {
 export type StockMovementScalarFieldEnum = (typeof StockMovementScalarFieldEnum)[keyof typeof StockMovementScalarFieldEnum]
 
 
+export const MediaAssetScalarFieldEnum = {
+  id: 'id',
+  bucket: 'bucket',
+  path: 'path',
+  name: 'name',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  width: 'width',
+  height: 'height',
+  altText: 'altText',
+  source: 'source',
+  uploadedById: 'uploadedById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaAssetScalarFieldEnum = (typeof MediaAssetScalarFieldEnum)[keyof typeof MediaAssetScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
   orderNumber: 'orderNumber',
@@ -137,6 +180,7 @@ export const OrderScalarFieldEnum = {
   shipping: 'shipping',
   total: 'total',
   subscription: 'subscription',
+  subscriptionId: 'subscriptionId',
   delivery: 'delivery',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -196,8 +240,14 @@ export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeo
 
 export const ProfileScalarFieldEnum = {
   id: 'id',
+  email: 'email',
   displayName: 'displayName',
   phone: 'phone',
+  status: 'status',
+  subscriber: 'subscriber',
+  authProvider: 'authProvider',
+  lastLoginAt: 'lastLoginAt',
+  lastDevice: 'lastDevice',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -287,12 +337,74 @@ export const StoreSettingScalarFieldEnum = {
 export type StoreSettingScalarFieldEnum = (typeof StoreSettingScalarFieldEnum)[keyof typeof StoreSettingScalarFieldEnum]
 
 
+export const SubscriptionScalarFieldEnum = {
+  id: 'id',
+  customerId: 'customerId',
+  status: 'status',
+  intervalWeeks: 'intervalWeeks',
+  nextOrderAt: 'nextOrderAt',
+  delivery: 'delivery',
+  lastProcessedAt: 'lastProcessedAt',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubscriptionScalarFieldEnum = (typeof SubscriptionScalarFieldEnum)[keyof typeof SubscriptionScalarFieldEnum]
+
+
+export const SubscriptionItemScalarFieldEnum = {
+  id: 'id',
+  subscriptionId: 'subscriptionId',
+  productId: 'productId',
+  variantId: 'variantId',
+  quantity: 'quantity',
+  unitPrice: 'unitPrice',
+  snapshot: 'snapshot'
+} as const
+
+export type SubscriptionItemScalarFieldEnum = (typeof SubscriptionItemScalarFieldEnum)[keyof typeof SubscriptionItemScalarFieldEnum]
+
+
+export const ProductCategoryScalarFieldEnum = {
+  id: 'id',
+  label: 'label',
+  nameTh: 'nameTh',
+  sortOrder: 'sortOrder',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductCategoryScalarFieldEnum = (typeof ProductCategoryScalarFieldEnum)[keyof typeof ProductCategoryScalarFieldEnum]
+
+
+export const ProductLifeStageScalarFieldEnum = {
+  id: 'id',
+  nameTh: 'nameTh',
+  sortOrder: 'sortOrder',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductLifeStageScalarFieldEnum = (typeof ProductLifeStageScalarFieldEnum)[keyof typeof ProductLifeStageScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const JsonNullValueInput = {

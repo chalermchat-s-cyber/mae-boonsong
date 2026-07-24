@@ -18,6 +18,11 @@ export { Prisma }
 export * as $Enums from './enums'
 export * from './enums';
 /**
+ * Model AdminAuditLog
+ * 
+ */
+export type AdminAuditLog = Prisma.AdminAuditLogModel
+/**
  * Model Product
  * 
  */
@@ -32,6 +37,11 @@ export type ProductVariant = Prisma.ProductVariantModel
  * 
  */
 export type StockMovement = Prisma.StockMovementModel
+/**
+ * Model MediaAsset
+ * 
+ */
+export type MediaAsset = Prisma.MediaAssetModel
 /**
  * Model Order
  * 
@@ -92,3 +102,23 @@ export type RolePermission = Prisma.RolePermissionModel
  * 
  */
 export type StoreSetting = Prisma.StoreSettingModel
+/**
+ * Model Subscription
+ * 
+ */
+export type Subscription = Prisma.SubscriptionModel
+/**
+ * Model SubscriptionItem
+ * 
+ */
+export type SubscriptionItem = Prisma.SubscriptionItemModel
+/**
+ * Model ProductCategory
+ * 
+ */
+export type ProductCategory = Prisma.ProductCategoryModel
+/**
+ * Model ProductLifeStage
+ * 
+ */
+export type ProductLifeStage = Prisma.ProductLifeStageModel

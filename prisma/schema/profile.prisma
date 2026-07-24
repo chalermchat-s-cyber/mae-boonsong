@@ -1,13 +1,30 @@
 model Profile {
-  id           String          @id @db.Uuid
-  displayName  String          @default("") @map("display_name")
-  phone        String?
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  orders       Order[]
-  movements    StockMovement[]
-  roles        UserRole[]      @relation("ProfileRoles")
-  rolesGranted UserRole[]      @relation("RoleGranter")
+  id            String          @id @db.Uuid
+  email         String?         @unique
+  displayName   String          @default("") @map("display_name")
+  phone         String?
+  status        ProfileStatus   @default(ACTIVE)
+  subscriber    Boolean         @default(false)
+  authProvider  String?         @map("auth_provider")
+  lastLoginAt   DateTime?       @map("last_login_at") @db.Timestamptz(6)
+  lastDevice    String?         @map("last_device")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orders        Order[]
+  movements     StockMovement[]
+  roles         UserRole[]      @relation("ProfileRoles")
+  rolesGranted  UserRole[]      @relation("RoleGranter")
+  mediaAssets   MediaAsset[]    @relation("MediaUploader")
+  subscriptions Subscription[]
+  auditLogs     AdminAuditLog[] @relation("AuditActor")
 
+  @@index([status])
   @@map("profiles")
+}
+
+enum ProfileStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("profile_status")
 }

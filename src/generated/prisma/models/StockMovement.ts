@@ -521,14 +521,6 @@ export type StockMovementUncheckedUpdateManyWithoutVariantNestedInput = {
   deleteMany?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
 }
 
-export type BigIntFieldUpdateOperationsInput = {
-  set?: bigint | number
-  increment?: bigint | number
-  decrement?: bigint | number
-  multiply?: bigint | number
-  divide?: bigint | number
-}
-
 export type StockMovementCreateNestedManyWithoutActorInput = {
   create?: Prisma.XOR<Prisma.StockMovementCreateWithoutActorInput, Prisma.StockMovementUncheckedCreateWithoutActorInput> | Prisma.StockMovementCreateWithoutActorInput[] | Prisma.StockMovementUncheckedCreateWithoutActorInput[]
   connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutActorInput | Prisma.StockMovementCreateOrConnectWithoutActorInput[]

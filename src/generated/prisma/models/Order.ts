@@ -54,6 +54,7 @@ export type OrderMinAggregateOutputType = {
   shipping: number | null
   total: number | null
   subscription: boolean | null
+  subscriptionId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -70,6 +71,7 @@ export type OrderMaxAggregateOutputType = {
   shipping: number | null
   total: number | null
   subscription: boolean | null
+  subscriptionId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -86,6 +88,7 @@ export type OrderCountAggregateOutputType = {
   shipping: number
   total: number
   subscription: number
+  subscriptionId: number
   delivery: number
   createdAt: number
   updatedAt: number
@@ -121,6 +124,7 @@ export type OrderMinAggregateInputType = {
   shipping?: true
   total?: true
   subscription?: true
+  subscriptionId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -137,6 +141,7 @@ export type OrderMaxAggregateInputType = {
   shipping?: true
   total?: true
   subscription?: true
+  subscriptionId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -153,6 +158,7 @@ export type OrderCountAggregateInputType = {
   shipping?: true
   total?: true
   subscription?: true
+  subscriptionId?: true
   delivery?: true
   createdAt?: true
   updatedAt?: true
@@ -257,6 +263,7 @@ export type OrderGroupByOutputType = {
   shipping: number
   total: number
   subscription: boolean
+  subscriptionId: string | null
   delivery: runtime.JsonValue
   createdAt: Date
   updatedAt: Date
@@ -297,6 +304,7 @@ export type OrderWhereInput = {
   shipping?: Prisma.IntFilter<"Order"> | number
   total?: Prisma.IntFilter<"Order"> | number
   subscription?: Prisma.BoolFilter<"Order"> | boolean
+  subscriptionId?: Prisma.UuidNullableFilter<"Order"> | string | null
   delivery?: Prisma.JsonFilter<"Order">
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
@@ -305,6 +313,7 @@ export type OrderWhereInput = {
   payments?: Prisma.PaymentListRelationFilter
   statusHistory?: Prisma.OrderStatusHistoryListRelationFilter
   redemption?: Prisma.XOR<Prisma.PromotionRedemptionNullableScalarRelationFilter, Prisma.PromotionRedemptionWhereInput> | null
+  subscriptionRecord?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
 }
 
 export type OrderOrderByWithRelationInput = {
@@ -319,6 +328,7 @@ export type OrderOrderByWithRelationInput = {
   shipping?: Prisma.SortOrder
   total?: Prisma.SortOrder
   subscription?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
   delivery?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -327,6 +337,7 @@ export type OrderOrderByWithRelationInput = {
   payments?: Prisma.PaymentOrderByRelationAggregateInput
   statusHistory?: Prisma.OrderStatusHistoryOrderByRelationAggregateInput
   redemption?: Prisma.PromotionRedemptionOrderByWithRelationInput
+  subscriptionRecord?: Prisma.SubscriptionOrderByWithRelationInput
 }
 
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
@@ -344,6 +355,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   shipping?: Prisma.IntFilter<"Order"> | number
   total?: Prisma.IntFilter<"Order"> | number
   subscription?: Prisma.BoolFilter<"Order"> | boolean
+  subscriptionId?: Prisma.UuidNullableFilter<"Order"> | string | null
   delivery?: Prisma.JsonFilter<"Order">
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
@@ -352,6 +364,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   payments?: Prisma.PaymentListRelationFilter
   statusHistory?: Prisma.OrderStatusHistoryListRelationFilter
   redemption?: Prisma.XOR<Prisma.PromotionRedemptionNullableScalarRelationFilter, Prisma.PromotionRedemptionWhereInput> | null
+  subscriptionRecord?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
 }, "id" | "orderNumber">
 
 export type OrderOrderByWithAggregationInput = {
@@ -366,6 +379,7 @@ export type OrderOrderByWithAggregationInput = {
   shipping?: Prisma.SortOrder
   total?: Prisma.SortOrder
   subscription?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
   delivery?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -391,6 +405,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   shipping?: Prisma.IntWithAggregatesFilter<"Order"> | number
   total?: Prisma.IntWithAggregatesFilter<"Order"> | number
   subscription?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
+  subscriptionId?: Prisma.UuidNullableWithAggregatesFilter<"Order"> | string | null
   delivery?: Prisma.JsonWithAggregatesFilter<"Order">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
@@ -415,6 +430,7 @@ export type OrderCreateInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
   statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
   redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateInput = {
@@ -429,6 +445,7 @@ export type OrderUncheckedCreateInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -457,6 +474,7 @@ export type OrderUpdateInput = {
   payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
   redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateInput = {
@@ -471,6 +489,7 @@ export type OrderUncheckedUpdateInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -492,6 +511,7 @@ export type OrderCreateManyInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -525,6 +545,7 @@ export type OrderUncheckedUpdateManyInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -542,6 +563,7 @@ export type OrderCountOrderByAggregateInput = {
   shipping?: Prisma.SortOrder
   total?: Prisma.SortOrder
   subscription?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
   delivery?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -567,6 +589,7 @@ export type OrderMaxOrderByAggregateInput = {
   shipping?: Prisma.SortOrder
   total?: Prisma.SortOrder
   subscription?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -583,6 +606,7 @@ export type OrderMinOrderByAggregateInput = {
   shipping?: Prisma.SortOrder
   total?: Prisma.SortOrder
   subscription?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -712,6 +736,48 @@ export type OrderUpdateOneRequiredWithoutRedemptionNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutRedemptionInput, Prisma.OrderUpdateWithoutRedemptionInput>, Prisma.OrderUncheckedUpdateWithoutRedemptionInput>
 }
 
+export type OrderCreateNestedManyWithoutSubscriptionRecordInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput> | Prisma.OrderCreateWithoutSubscriptionRecordInput[] | Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput | Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput[]
+  createMany?: Prisma.OrderCreateManySubscriptionRecordInputEnvelope
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+}
+
+export type OrderUncheckedCreateNestedManyWithoutSubscriptionRecordInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput> | Prisma.OrderCreateWithoutSubscriptionRecordInput[] | Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput | Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput[]
+  createMany?: Prisma.OrderCreateManySubscriptionRecordInputEnvelope
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+}
+
+export type OrderUpdateManyWithoutSubscriptionRecordNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput> | Prisma.OrderCreateWithoutSubscriptionRecordInput[] | Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput | Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput[]
+  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutSubscriptionRecordInput | Prisma.OrderUpsertWithWhereUniqueWithoutSubscriptionRecordInput[]
+  createMany?: Prisma.OrderCreateManySubscriptionRecordInputEnvelope
+  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  update?: Prisma.OrderUpdateWithWhereUniqueWithoutSubscriptionRecordInput | Prisma.OrderUpdateWithWhereUniqueWithoutSubscriptionRecordInput[]
+  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutSubscriptionRecordInput | Prisma.OrderUpdateManyWithWhereWithoutSubscriptionRecordInput[]
+  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+}
+
+export type OrderUncheckedUpdateManyWithoutSubscriptionRecordNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput> | Prisma.OrderCreateWithoutSubscriptionRecordInput[] | Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput | Prisma.OrderCreateOrConnectWithoutSubscriptionRecordInput[]
+  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutSubscriptionRecordInput | Prisma.OrderUpsertWithWhereUniqueWithoutSubscriptionRecordInput[]
+  createMany?: Prisma.OrderCreateManySubscriptionRecordInputEnvelope
+  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  update?: Prisma.OrderUpdateWithWhereUniqueWithoutSubscriptionRecordInput | Prisma.OrderUpdateWithWhereUniqueWithoutSubscriptionRecordInput[]
+  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutSubscriptionRecordInput | Prisma.OrderUpdateManyWithWhereWithoutSubscriptionRecordInput[]
+  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+}
+
 export type OrderCreateWithoutItemsInput = {
   id?: bigint | number
   orderNumber: string
@@ -730,6 +796,7 @@ export type OrderCreateWithoutItemsInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
   statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
   redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateWithoutItemsInput = {
@@ -744,6 +811,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -786,6 +854,7 @@ export type OrderUpdateWithoutItemsInput = {
   payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
   redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutItemsInput = {
@@ -800,6 +869,7 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -826,6 +896,7 @@ export type OrderCreateWithoutStatusHistoryInput = {
   items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
   payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
   redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateWithoutStatusHistoryInput = {
@@ -840,6 +911,7 @@ export type OrderUncheckedCreateWithoutStatusHistoryInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -882,6 +954,7 @@ export type OrderUpdateWithoutStatusHistoryInput = {
   items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
   redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutStatusHistoryInput = {
@@ -896,6 +969,7 @@ export type OrderUncheckedUpdateWithoutStatusHistoryInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -922,6 +996,7 @@ export type OrderCreateWithoutPaymentsInput = {
   items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
   statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
   redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateWithoutPaymentsInput = {
@@ -936,6 +1011,7 @@ export type OrderUncheckedCreateWithoutPaymentsInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -978,6 +1054,7 @@ export type OrderUpdateWithoutPaymentsInput = {
   items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
   redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutPaymentsInput = {
@@ -992,6 +1069,7 @@ export type OrderUncheckedUpdateWithoutPaymentsInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1018,6 +1096,7 @@ export type OrderCreateWithoutCustomerInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
   statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
   redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateWithoutCustomerInput = {
@@ -1031,6 +1110,7 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1081,6 +1161,7 @@ export type OrderScalarWhereInput = {
   shipping?: Prisma.IntFilter<"Order"> | number
   total?: Prisma.IntFilter<"Order"> | number
   subscription?: Prisma.BoolFilter<"Order"> | boolean
+  subscriptionId?: Prisma.UuidNullableFilter<"Order"> | string | null
   delivery?: Prisma.JsonFilter<"Order">
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
@@ -1104,6 +1185,7 @@ export type OrderCreateWithoutRedemptionInput = {
   items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
   payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
   statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
+  subscriptionRecord?: Prisma.SubscriptionCreateNestedOneWithoutOrdersInput
 }
 
 export type OrderUncheckedCreateWithoutRedemptionInput = {
@@ -1118,6 +1200,7 @@ export type OrderUncheckedCreateWithoutRedemptionInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1160,6 +1243,7 @@ export type OrderUpdateWithoutRedemptionInput = {
   items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutRedemptionInput = {
@@ -1174,12 +1258,81 @@ export type OrderUncheckedUpdateWithoutRedemptionInput = {
   shipping?: Prisma.IntFieldUpdateOperationsInput | number
   total?: Prisma.IntFieldUpdateOperationsInput | number
   subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutSubscriptionRecordInput = {
+  id?: bigint | number
+  orderNumber: string
+  status?: $Enums.OrderStatus
+  currency?: string
+  subtotal: number
+  discount?: number
+  promoCode?: string | null
+  shipping?: number
+  total: number
+  subscription?: boolean
+  delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  customer: Prisma.ProfileCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutOrderInput
+  statusHistory?: Prisma.OrderStatusHistoryCreateNestedManyWithoutOrderInput
+  redemption?: Prisma.PromotionRedemptionCreateNestedOneWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutSubscriptionRecordInput = {
+  id?: bigint | number
+  orderNumber: string
+  customerId: string
+  status?: $Enums.OrderStatus
+  currency?: string
+  subtotal: number
+  discount?: number
+  promoCode?: string | null
+  shipping?: number
+  total: number
+  subscription?: boolean
+  delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutOrderInput
+  statusHistory?: Prisma.OrderStatusHistoryUncheckedCreateNestedManyWithoutOrderInput
+  redemption?: Prisma.PromotionRedemptionUncheckedCreateNestedOneWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutSubscriptionRecordInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput>
+}
+
+export type OrderCreateManySubscriptionRecordInputEnvelope = {
+  data: Prisma.OrderCreateManySubscriptionRecordInput | Prisma.OrderCreateManySubscriptionRecordInput[]
+  skipDuplicates?: boolean
+}
+
+export type OrderUpsertWithWhereUniqueWithoutSubscriptionRecordInput = {
+  where: Prisma.OrderWhereUniqueInput
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedUpdateWithoutSubscriptionRecordInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedCreateWithoutSubscriptionRecordInput>
+}
+
+export type OrderUpdateWithWhereUniqueWithoutSubscriptionRecordInput = {
+  where: Prisma.OrderWhereUniqueInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutSubscriptionRecordInput, Prisma.OrderUncheckedUpdateWithoutSubscriptionRecordInput>
+}
+
+export type OrderUpdateManyWithWhereWithoutSubscriptionRecordInput = {
+  where: Prisma.OrderScalarWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateManyMutationInput, Prisma.OrderUncheckedUpdateManyWithoutSubscriptionRecordInput>
 }
 
 export type OrderCreateManyCustomerInput = {
@@ -1193,6 +1346,7 @@ export type OrderCreateManyCustomerInput = {
   shipping?: number
   total: number
   subscription?: boolean
+  subscriptionId?: string | null
   delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1216,11 +1370,89 @@ export type OrderUpdateWithoutCustomerInput = {
   payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
   statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
   redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+  subscriptionRecord?: Prisma.SubscriptionUpdateOneWithoutOrdersNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutCustomerInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.IntFieldUpdateOperationsInput | number
+  promoCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping?: Prisma.IntFieldUpdateOperationsInput | number
+  total?: Prisma.IntFieldUpdateOperationsInput | number
+  subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutOrderNestedInput
+  statusHistory?: Prisma.OrderStatusHistoryUncheckedUpdateManyWithoutOrderNestedInput
+  redemption?: Prisma.PromotionRedemptionUncheckedUpdateOneWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateManyWithoutCustomerInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.IntFieldUpdateOperationsInput | number
+  promoCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping?: Prisma.IntFieldUpdateOperationsInput | number
+  total?: Prisma.IntFieldUpdateOperationsInput | number
+  subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type OrderCreateManySubscriptionRecordInput = {
+  id?: bigint | number
+  orderNumber: string
+  customerId: string
+  status?: $Enums.OrderStatus
+  currency?: string
+  subtotal: number
+  discount?: number
+  promoCode?: string | null
+  shipping?: number
+  total: number
+  subscription?: boolean
+  delivery: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type OrderUpdateWithoutSubscriptionRecordInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotal?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.IntFieldUpdateOperationsInput | number
+  promoCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shipping?: Prisma.IntFieldUpdateOperationsInput | number
+  total?: Prisma.IntFieldUpdateOperationsInput | number
+  subscription?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  delivery?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customer?: Prisma.ProfileUpdateOneRequiredWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutOrderNestedInput
+  statusHistory?: Prisma.OrderStatusHistoryUpdateManyWithoutOrderNestedInput
+  redemption?: Prisma.PromotionRedemptionUpdateOneWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutSubscriptionRecordInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   subtotal?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1238,9 +1470,10 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   redemption?: Prisma.PromotionRedemptionUncheckedUpdateOneWithoutOrderNestedInput
 }
 
-export type OrderUncheckedUpdateManyWithoutCustomerInput = {
+export type OrderUncheckedUpdateManyWithoutSubscriptionRecordInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   subtotal?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1315,6 +1548,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   shipping?: boolean
   total?: boolean
   subscription?: boolean
+  subscriptionId?: boolean
   delivery?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1323,6 +1557,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   payments?: boolean | Prisma.Order$paymentsArgs<ExtArgs>
   statusHistory?: boolean | Prisma.Order$statusHistoryArgs<ExtArgs>
   redemption?: boolean | Prisma.Order$redemptionArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
@@ -1338,10 +1573,12 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   shipping?: boolean
   total?: boolean
   subscription?: boolean
+  subscriptionId?: boolean
   delivery?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   customer?: boolean | Prisma.ProfileDefaultArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1356,10 +1593,12 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   shipping?: boolean
   total?: boolean
   subscription?: boolean
+  subscriptionId?: boolean
   delivery?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   customer?: boolean | Prisma.ProfileDefaultArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectScalar = {
@@ -1374,25 +1613,29 @@ export type OrderSelectScalar = {
   shipping?: boolean
   total?: boolean
   subscription?: boolean
+  subscriptionId?: boolean
   delivery?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNumber" | "customerId" | "status" | "currency" | "subtotal" | "discount" | "promoCode" | "shipping" | "total" | "subscription" | "delivery" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNumber" | "customerId" | "status" | "currency" | "subtotal" | "discount" | "promoCode" | "shipping" | "total" | "subscription" | "subscriptionId" | "delivery" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.ProfileDefaultArgs<ExtArgs>
   items?: boolean | Prisma.Order$itemsArgs<ExtArgs>
   payments?: boolean | Prisma.Order$paymentsArgs<ExtArgs>
   statusHistory?: boolean | Prisma.Order$statusHistoryArgs<ExtArgs>
   redemption?: boolean | Prisma.Order$redemptionArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.ProfileDefaultArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
 }
 export type OrderIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.ProfileDefaultArgs<ExtArgs>
+  subscriptionRecord?: boolean | Prisma.Order$subscriptionRecordArgs<ExtArgs>
 }
 
 export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1403,6 +1646,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     payments: Prisma.$PaymentPayload<ExtArgs>[]
     statusHistory: Prisma.$OrderStatusHistoryPayload<ExtArgs>[]
     redemption: Prisma.$PromotionRedemptionPayload<ExtArgs> | null
+    subscriptionRecord: Prisma.$SubscriptionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -1416,6 +1660,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     shipping: number
     total: number
     subscription: boolean
+    subscriptionId: string | null
     delivery: runtime.JsonValue
     createdAt: Date
     updatedAt: Date
@@ -1818,6 +2063,7 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
   payments<T extends Prisma.Order$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   statusHistory<T extends Prisma.Order$statusHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$statusHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderStatusHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   redemption<T extends Prisma.Order$redemptionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$redemptionArgs<ExtArgs>>): Prisma.Prisma__PromotionRedemptionClient<runtime.Types.Result.GetResult<Prisma.$PromotionRedemptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  subscriptionRecord<T extends Prisma.Order$subscriptionRecordArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$subscriptionRecordArgs<ExtArgs>>): Prisma.Prisma__SubscriptionClient<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1858,6 +2104,7 @@ export interface OrderFieldRefs {
   readonly shipping: Prisma.FieldRef<"Order", 'Int'>
   readonly total: Prisma.FieldRef<"Order", 'Int'>
   readonly subscription: Prisma.FieldRef<"Order", 'Boolean'>
+  readonly subscriptionId: Prisma.FieldRef<"Order", 'String'>
   readonly delivery: Prisma.FieldRef<"Order", 'Json'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
@@ -2350,6 +2597,25 @@ export type Order$redemptionArgs<ExtArgs extends runtime.Types.Extensions.Intern
    */
   include?: Prisma.PromotionRedemptionInclude<ExtArgs> | null
   where?: Prisma.PromotionRedemptionWhereInput
+}
+
+/**
+ * Order.subscriptionRecord
+ */
+export type Order$subscriptionRecordArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Subscription
+   */
+  select?: Prisma.SubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Subscription
+   */
+  omit?: Prisma.SubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubscriptionInclude<ExtArgs> | null
+  where?: Prisma.SubscriptionWhereInput
 }
 
 /**

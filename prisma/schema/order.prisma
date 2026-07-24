@@ -10,28 +10,31 @@ enum OrderStatus {
 }
 
 model Order {
-  id            BigInt               @id @default(autoincrement())
-  orderNumber   String               @unique @map("order_number")
-  customerId    String               @map("customer_id") @db.Uuid
-  status        OrderStatus          @default(PENDING)
-  currency      String               @default("THB")
-  subtotal      Int
-  discount      Int                  @default(0)
-  promoCode     String?              @map("promo_code")
-  shipping      Int                  @default(0)
-  total         Int
-  subscription  Boolean              @default(false)
-  delivery      Json
-  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  customer      Profile              @relation(fields: [customerId], references: [id])
-  items         OrderItem[]
-  payments      Payment[]
-  statusHistory OrderStatusHistory[]
-  redemption    PromotionRedemption?
+  id                 BigInt               @id @default(autoincrement())
+  orderNumber        String               @unique @map("order_number")
+  customerId         String               @map("customer_id") @db.Uuid
+  status             OrderStatus          @default(PENDING)
+  currency           String               @default("THB")
+  subtotal           Int
+  discount           Int                  @default(0)
+  promoCode          String?              @map("promo_code")
+  shipping           Int                  @default(0)
+  total              Int
+  subscription       Boolean              @default(false)
+  subscriptionId     String?              @map("subscription_id") @db.Uuid
+  delivery           Json
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer           Profile              @relation(fields: [customerId], references: [id])
+  items              OrderItem[]
+  payments           Payment[]
+  statusHistory      OrderStatusHistory[]
+  redemption         PromotionRedemption?
+  subscriptionRecord Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([customerId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
+  @@index([subscriptionId])
   @@map("orders")
 }
 

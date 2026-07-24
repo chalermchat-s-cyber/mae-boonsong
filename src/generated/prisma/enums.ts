@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const MediaSource = {
+  CATALOG: 'CATALOG',
+  UPLOAD: 'UPLOAD'
+} as const
+
+export type MediaSource = (typeof MediaSource)[keyof typeof MediaSource]
+
+
 export const OrderStatus = {
   PENDING: 'PENDING',
   PAID: 'PAID',
@@ -36,3 +44,20 @@ export const PaymentStatus = {
 } as const
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+
+export const ProfileStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED'
+} as const
+
+export type ProfileStatus = (typeof ProfileStatus)[keyof typeof ProfileStatus]
+
+
+export const SubscriptionStatus = {
+  ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus]

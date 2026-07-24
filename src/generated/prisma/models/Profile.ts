@@ -26,24 +26,42 @@ export type AggregateProfile = {
 
 export type ProfileMinAggregateOutputType = {
   id: string | null
+  email: string | null
   displayName: string | null
   phone: string | null
+  status: $Enums.ProfileStatus | null
+  subscriber: boolean | null
+  authProvider: string | null
+  lastLoginAt: Date | null
+  lastDevice: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type ProfileMaxAggregateOutputType = {
   id: string | null
+  email: string | null
   displayName: string | null
   phone: string | null
+  status: $Enums.ProfileStatus | null
+  subscriber: boolean | null
+  authProvider: string | null
+  lastLoginAt: Date | null
+  lastDevice: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type ProfileCountAggregateOutputType = {
   id: number
+  email: number
   displayName: number
   phone: number
+  status: number
+  subscriber: number
+  authProvider: number
+  lastLoginAt: number
+  lastDevice: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -52,24 +70,42 @@ export type ProfileCountAggregateOutputType = {
 
 export type ProfileMinAggregateInputType = {
   id?: true
+  email?: true
   displayName?: true
   phone?: true
+  status?: true
+  subscriber?: true
+  authProvider?: true
+  lastLoginAt?: true
+  lastDevice?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type ProfileMaxAggregateInputType = {
   id?: true
+  email?: true
   displayName?: true
   phone?: true
+  status?: true
+  subscriber?: true
+  authProvider?: true
+  lastLoginAt?: true
+  lastDevice?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type ProfileCountAggregateInputType = {
   id?: true
+  email?: true
   displayName?: true
   phone?: true
+  status?: true
+  subscriber?: true
+  authProvider?: true
+  lastLoginAt?: true
+  lastDevice?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -149,8 +185,14 @@ export type ProfileGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
 
 export type ProfileGroupByOutputType = {
   id: string
+  email: string | null
   displayName: string
   phone: string | null
+  status: $Enums.ProfileStatus
+  subscriber: boolean
+  authProvider: string | null
+  lastLoginAt: Date | null
+  lastDevice: string | null
   createdAt: Date
   updatedAt: Date
   _count: ProfileCountAggregateOutputType | null
@@ -178,47 +220,80 @@ export type ProfileWhereInput = {
   OR?: Prisma.ProfileWhereInput[]
   NOT?: Prisma.ProfileWhereInput | Prisma.ProfileWhereInput[]
   id?: Prisma.UuidFilter<"Profile"> | string
+  email?: Prisma.StringNullableFilter<"Profile"> | string | null
   displayName?: Prisma.StringFilter<"Profile"> | string
   phone?: Prisma.StringNullableFilter<"Profile"> | string | null
+  status?: Prisma.EnumProfileStatusFilter<"Profile"> | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFilter<"Profile"> | boolean
+  authProvider?: Prisma.StringNullableFilter<"Profile"> | string | null
+  lastLoginAt?: Prisma.DateTimeNullableFilter<"Profile"> | Date | string | null
+  lastDevice?: Prisma.StringNullableFilter<"Profile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   orders?: Prisma.OrderListRelationFilter
   movements?: Prisma.StockMovementListRelationFilter
   roles?: Prisma.UserRoleListRelationFilter
   rolesGranted?: Prisma.UserRoleListRelationFilter
+  mediaAssets?: Prisma.MediaAssetListRelationFilter
+  subscriptions?: Prisma.SubscriptionListRelationFilter
+  auditLogs?: Prisma.AdminAuditLogListRelationFilter
 }
 
 export type ProfileOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  subscriber?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastDevice?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   orders?: Prisma.OrderOrderByRelationAggregateInput
   movements?: Prisma.StockMovementOrderByRelationAggregateInput
   roles?: Prisma.UserRoleOrderByRelationAggregateInput
   rolesGranted?: Prisma.UserRoleOrderByRelationAggregateInput
+  mediaAssets?: Prisma.MediaAssetOrderByRelationAggregateInput
+  subscriptions?: Prisma.SubscriptionOrderByRelationAggregateInput
+  auditLogs?: Prisma.AdminAuditLogOrderByRelationAggregateInput
 }
 
 export type ProfileWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  email?: string
   AND?: Prisma.ProfileWhereInput | Prisma.ProfileWhereInput[]
   OR?: Prisma.ProfileWhereInput[]
   NOT?: Prisma.ProfileWhereInput | Prisma.ProfileWhereInput[]
   displayName?: Prisma.StringFilter<"Profile"> | string
   phone?: Prisma.StringNullableFilter<"Profile"> | string | null
+  status?: Prisma.EnumProfileStatusFilter<"Profile"> | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFilter<"Profile"> | boolean
+  authProvider?: Prisma.StringNullableFilter<"Profile"> | string | null
+  lastLoginAt?: Prisma.DateTimeNullableFilter<"Profile"> | Date | string | null
+  lastDevice?: Prisma.StringNullableFilter<"Profile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   orders?: Prisma.OrderListRelationFilter
   movements?: Prisma.StockMovementListRelationFilter
   roles?: Prisma.UserRoleListRelationFilter
   rolesGranted?: Prisma.UserRoleListRelationFilter
-}, "id">
+  mediaAssets?: Prisma.MediaAssetListRelationFilter
+  subscriptions?: Prisma.SubscriptionListRelationFilter
+  auditLogs?: Prisma.AdminAuditLogListRelationFilter
+}, "id" | "email">
 
 export type ProfileOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  subscriber?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastDevice?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ProfileCountOrderByAggregateInput
@@ -231,80 +306,140 @@ export type ProfileScalarWhereWithAggregatesInput = {
   OR?: Prisma.ProfileScalarWhereWithAggregatesInput[]
   NOT?: Prisma.ProfileScalarWhereWithAggregatesInput | Prisma.ProfileScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"Profile"> | string
+  email?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
   displayName?: Prisma.StringWithAggregatesFilter<"Profile"> | string
   phone?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
+  status?: Prisma.EnumProfileStatusWithAggregatesFilter<"Profile"> | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolWithAggregatesFilter<"Profile"> | boolean
+  authProvider?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
+  lastLoginAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Profile"> | Date | string | null
+  lastDevice?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Profile"> | Date | string
 }
 
 export type ProfileCreateInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUncheckedCreateInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileCreateManyInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type ProfileUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProfileUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -321,26 +456,60 @@ export type ProfileScalarRelationFilter = {
 
 export type ProfileCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  subscriber?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
+  lastLoginAt?: Prisma.SortOrder
+  lastDevice?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type ProfileMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  subscriber?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
+  lastLoginAt?: Prisma.SortOrder
+  lastDevice?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type ProfileMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  subscriber?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
+  lastLoginAt?: Prisma.SortOrder
+  lastDevice?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ProfileCreateNestedOneWithoutAuditLogsInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutAuditLogsInput, Prisma.ProfileUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutAuditLogsInput
+  connect?: Prisma.ProfileWhereUniqueInput
+}
+
+export type ProfileUpdateOneWithoutAuditLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutAuditLogsInput, Prisma.ProfileUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutAuditLogsInput
+  upsert?: Prisma.ProfileUpsertWithoutAuditLogsInput
+  disconnect?: Prisma.ProfileWhereInput | boolean
+  delete?: Prisma.ProfileWhereInput | boolean
+  connect?: Prisma.ProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutAuditLogsInput, Prisma.ProfileUpdateWithoutAuditLogsInput>, Prisma.ProfileUncheckedUpdateWithoutAuditLogsInput>
 }
 
 export type ProfileCreateNestedOneWithoutMovementsInput = {
@@ -359,6 +528,22 @@ export type ProfileUpdateOneWithoutMovementsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutMovementsInput, Prisma.ProfileUpdateWithoutMovementsInput>, Prisma.ProfileUncheckedUpdateWithoutMovementsInput>
 }
 
+export type ProfileCreateNestedOneWithoutMediaAssetsInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutMediaAssetsInput, Prisma.ProfileUncheckedCreateWithoutMediaAssetsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutMediaAssetsInput
+  connect?: Prisma.ProfileWhereUniqueInput
+}
+
+export type ProfileUpdateOneWithoutMediaAssetsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutMediaAssetsInput, Prisma.ProfileUncheckedCreateWithoutMediaAssetsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutMediaAssetsInput
+  upsert?: Prisma.ProfileUpsertWithoutMediaAssetsInput
+  disconnect?: Prisma.ProfileWhereInput | boolean
+  delete?: Prisma.ProfileWhereInput | boolean
+  connect?: Prisma.ProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutMediaAssetsInput, Prisma.ProfileUpdateWithoutMediaAssetsInput>, Prisma.ProfileUncheckedUpdateWithoutMediaAssetsInput>
+}
+
 export type ProfileCreateNestedOneWithoutOrdersInput = {
   create?: Prisma.XOR<Prisma.ProfileCreateWithoutOrdersInput, Prisma.ProfileUncheckedCreateWithoutOrdersInput>
   connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutOrdersInput
@@ -371,6 +556,10 @@ export type ProfileUpdateOneRequiredWithoutOrdersNestedInput = {
   upsert?: Prisma.ProfileUpsertWithoutOrdersInput
   connect?: Prisma.ProfileWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutOrdersInput, Prisma.ProfileUpdateWithoutOrdersInput>, Prisma.ProfileUncheckedUpdateWithoutOrdersInput>
+}
+
+export type EnumProfileStatusFieldUpdateOperationsInput = {
+  set?: $Enums.ProfileStatus
 }
 
 export type ProfileCreateNestedOneWithoutRolesInput = {
@@ -403,26 +592,154 @@ export type ProfileUpdateOneWithoutRolesGrantedNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutRolesGrantedInput, Prisma.ProfileUpdateWithoutRolesGrantedInput>, Prisma.ProfileUncheckedUpdateWithoutRolesGrantedInput>
 }
 
-export type ProfileCreateWithoutMovementsInput = {
+export type ProfileCreateNestedOneWithoutSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutSubscriptionsInput, Prisma.ProfileUncheckedCreateWithoutSubscriptionsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutSubscriptionsInput
+  connect?: Prisma.ProfileWhereUniqueInput
+}
+
+export type ProfileUpdateOneRequiredWithoutSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutSubscriptionsInput, Prisma.ProfileUncheckedCreateWithoutSubscriptionsInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutSubscriptionsInput
+  upsert?: Prisma.ProfileUpsertWithoutSubscriptionsInput
+  connect?: Prisma.ProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutSubscriptionsInput, Prisma.ProfileUpdateWithoutSubscriptionsInput>, Prisma.ProfileUncheckedUpdateWithoutSubscriptionsInput>
+}
+
+export type ProfileCreateWithoutAuditLogsInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+}
+
+export type ProfileUncheckedCreateWithoutAuditLogsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+}
+
+export type ProfileCreateOrConnectWithoutAuditLogsInput = {
+  where: Prisma.ProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutAuditLogsInput, Prisma.ProfileUncheckedCreateWithoutAuditLogsInput>
+}
+
+export type ProfileUpsertWithoutAuditLogsInput = {
+  update: Prisma.XOR<Prisma.ProfileUpdateWithoutAuditLogsInput, Prisma.ProfileUncheckedUpdateWithoutAuditLogsInput>
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutAuditLogsInput, Prisma.ProfileUncheckedCreateWithoutAuditLogsInput>
+  where?: Prisma.ProfileWhereInput
+}
+
+export type ProfileUpdateToOneWithWhereWithoutAuditLogsInput = {
+  where?: Prisma.ProfileWhereInput
+  data: Prisma.XOR<Prisma.ProfileUpdateWithoutAuditLogsInput, Prisma.ProfileUncheckedUpdateWithoutAuditLogsInput>
+}
+
+export type ProfileUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+}
+
+export type ProfileUncheckedUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+}
+
+export type ProfileCreateWithoutMovementsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUncheckedCreateWithoutMovementsInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type ProfileCreateOrConnectWithoutMovementsInput = {
@@ -443,46 +760,178 @@ export type ProfileUpdateToOneWithWhereWithoutMovementsInput = {
 
 export type ProfileUpdateWithoutMovementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutMovementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type ProfileCreateWithoutMediaAssetsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
+}
+
+export type ProfileUncheckedCreateWithoutMediaAssetsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type ProfileCreateOrConnectWithoutMediaAssetsInput = {
+  where: Prisma.ProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutMediaAssetsInput, Prisma.ProfileUncheckedCreateWithoutMediaAssetsInput>
+}
+
+export type ProfileUpsertWithoutMediaAssetsInput = {
+  update: Prisma.XOR<Prisma.ProfileUpdateWithoutMediaAssetsInput, Prisma.ProfileUncheckedUpdateWithoutMediaAssetsInput>
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutMediaAssetsInput, Prisma.ProfileUncheckedCreateWithoutMediaAssetsInput>
+  where?: Prisma.ProfileWhereInput
+}
+
+export type ProfileUpdateToOneWithWhereWithoutMediaAssetsInput = {
+  where?: Prisma.ProfileWhereInput
+  data: Prisma.XOR<Prisma.ProfileUpdateWithoutMediaAssetsInput, Prisma.ProfileUncheckedUpdateWithoutMediaAssetsInput>
+}
+
+export type ProfileUpdateWithoutMediaAssetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
+}
+
+export type ProfileUncheckedUpdateWithoutMediaAssetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileCreateWithoutOrdersInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUncheckedCreateWithoutOrdersInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
   rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type ProfileCreateOrConnectWithoutOrdersInput = {
@@ -503,46 +952,82 @@ export type ProfileUpdateToOneWithWhereWithoutOrdersInput = {
 
 export type ProfileUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
   rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileCreateWithoutRolesInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
   rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUncheckedCreateWithoutRolesInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
   rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type ProfileCreateOrConnectWithoutRolesInput = {
@@ -552,24 +1037,42 @@ export type ProfileCreateOrConnectWithoutRolesInput = {
 
 export type ProfileCreateWithoutRolesGrantedInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
 }
 
 export type ProfileUncheckedCreateWithoutRolesGrantedInput = {
   id: string
+  email?: string | null
   displayName?: string
   phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
   roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCustomerInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type ProfileCreateOrConnectWithoutRolesGrantedInput = {
@@ -590,24 +1093,42 @@ export type ProfileUpdateToOneWithWhereWithoutRolesInput = {
 
 export type ProfileUpdateWithoutRolesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
   rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutRolesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
   rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUpsertWithoutRolesGrantedInput = {
@@ -623,24 +1144,138 @@ export type ProfileUpdateToOneWithWhereWithoutRolesGrantedInput = {
 
 export type ProfileUpdateWithoutRolesGrantedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutRolesGrantedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
   roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCustomerNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type ProfileCreateWithoutSubscriptionsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetCreateNestedManyWithoutUploaderInput
+  auditLogs?: Prisma.AdminAuditLogCreateNestedManyWithoutActorInput
+}
+
+export type ProfileUncheckedCreateWithoutSubscriptionsInput = {
+  id: string
+  email?: string | null
+  displayName?: string
+  phone?: string | null
+  status?: $Enums.ProfileStatus
+  subscriber?: boolean
+  authProvider?: string | null
+  lastLoginAt?: Date | string | null
+  lastDevice?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+  mediaAssets?: Prisma.MediaAssetUncheckedCreateNestedManyWithoutUploaderInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type ProfileCreateOrConnectWithoutSubscriptionsInput = {
+  where: Prisma.ProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutSubscriptionsInput, Prisma.ProfileUncheckedCreateWithoutSubscriptionsInput>
+}
+
+export type ProfileUpsertWithoutSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.ProfileUpdateWithoutSubscriptionsInput, Prisma.ProfileUncheckedUpdateWithoutSubscriptionsInput>
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutSubscriptionsInput, Prisma.ProfileUncheckedCreateWithoutSubscriptionsInput>
+  where?: Prisma.ProfileWhereInput
+}
+
+export type ProfileUpdateToOneWithWhereWithoutSubscriptionsInput = {
+  where?: Prisma.ProfileWhereInput
+  data: Prisma.XOR<Prisma.ProfileUpdateWithoutSubscriptionsInput, Prisma.ProfileUncheckedUpdateWithoutSubscriptionsInput>
+}
+
+export type ProfileUpdateWithoutSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUpdateManyWithoutUploaderNestedInput
+  auditLogs?: Prisma.AdminAuditLogUpdateManyWithoutActorNestedInput
+}
+
+export type ProfileUncheckedUpdateWithoutSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProfileStatusFieldUpdateOperationsInput | $Enums.ProfileStatus
+  subscriber?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  authProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastDevice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+  mediaAssets?: Prisma.MediaAssetUncheckedUpdateManyWithoutUploaderNestedInput
+  auditLogs?: Prisma.AdminAuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 
@@ -653,6 +1288,9 @@ export type ProfileCountOutputType = {
   movements: number
   roles: number
   rolesGranted: number
+  mediaAssets: number
+  subscriptions: number
+  auditLogs: number
 }
 
 export type ProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -660,6 +1298,9 @@ export type ProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   movements?: boolean | ProfileCountOutputTypeCountMovementsArgs
   roles?: boolean | ProfileCountOutputTypeCountRolesArgs
   rolesGranted?: boolean | ProfileCountOutputTypeCountRolesGrantedArgs
+  mediaAssets?: boolean | ProfileCountOutputTypeCountMediaAssetsArgs
+  subscriptions?: boolean | ProfileCountOutputTypeCountSubscriptionsArgs
+  auditLogs?: boolean | ProfileCountOutputTypeCountAuditLogsArgs
 }
 
 /**
@@ -700,50 +1341,101 @@ export type ProfileCountOutputTypeCountRolesGrantedArgs<ExtArgs extends runtime.
   where?: Prisma.UserRoleWhereInput
 }
 
+/**
+ * ProfileCountOutputType without action
+ */
+export type ProfileCountOutputTypeCountMediaAssetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MediaAssetWhereInput
+}
+
+/**
+ * ProfileCountOutputType without action
+ */
+export type ProfileCountOutputTypeCountSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubscriptionWhereInput
+}
+
+/**
+ * ProfileCountOutputType without action
+ */
+export type ProfileCountOutputTypeCountAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AdminAuditLogWhereInput
+}
+
 
 export type ProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  email?: boolean
   displayName?: boolean
   phone?: boolean
+  status?: boolean
+  subscriber?: boolean
+  authProvider?: boolean
+  lastLoginAt?: boolean
+  lastDevice?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   orders?: boolean | Prisma.Profile$ordersArgs<ExtArgs>
   movements?: boolean | Prisma.Profile$movementsArgs<ExtArgs>
   roles?: boolean | Prisma.Profile$rolesArgs<ExtArgs>
   rolesGranted?: boolean | Prisma.Profile$rolesGrantedArgs<ExtArgs>
+  mediaAssets?: boolean | Prisma.Profile$mediaAssetsArgs<ExtArgs>
+  subscriptions?: boolean | Prisma.Profile$subscriptionsArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.Profile$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["profile"]>
 
 export type ProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  email?: boolean
   displayName?: boolean
   phone?: boolean
+  status?: boolean
+  subscriber?: boolean
+  authProvider?: boolean
+  lastLoginAt?: boolean
+  lastDevice?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["profile"]>
 
 export type ProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  email?: boolean
   displayName?: boolean
   phone?: boolean
+  status?: boolean
+  subscriber?: boolean
+  authProvider?: boolean
+  lastLoginAt?: boolean
+  lastDevice?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["profile"]>
 
 export type ProfileSelectScalar = {
   id?: boolean
+  email?: boolean
   displayName?: boolean
   phone?: boolean
+  status?: boolean
+  subscriber?: boolean
+  authProvider?: boolean
+  lastLoginAt?: boolean
+  lastDevice?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "displayName" | "phone" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
+export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "displayName" | "phone" | "status" | "subscriber" | "authProvider" | "lastLoginAt" | "lastDevice" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
 export type ProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | Prisma.Profile$ordersArgs<ExtArgs>
   movements?: boolean | Prisma.Profile$movementsArgs<ExtArgs>
   roles?: boolean | Prisma.Profile$rolesArgs<ExtArgs>
   rolesGranted?: boolean | Prisma.Profile$rolesGrantedArgs<ExtArgs>
+  mediaAssets?: boolean | Prisma.Profile$mediaAssetsArgs<ExtArgs>
+  subscriptions?: boolean | Prisma.Profile$subscriptionsArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.Profile$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -756,11 +1448,20 @@ export type $ProfilePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     movements: Prisma.$StockMovementPayload<ExtArgs>[]
     roles: Prisma.$UserRolePayload<ExtArgs>[]
     rolesGranted: Prisma.$UserRolePayload<ExtArgs>[]
+    mediaAssets: Prisma.$MediaAssetPayload<ExtArgs>[]
+    subscriptions: Prisma.$SubscriptionPayload<ExtArgs>[]
+    auditLogs: Prisma.$AdminAuditLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
+    email: string | null
     displayName: string
     phone: string | null
+    status: $Enums.ProfileStatus
+    subscriber: boolean
+    authProvider: string | null
+    lastLoginAt: Date | null
+    lastDevice: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["profile"]>
@@ -1161,6 +1862,9 @@ export interface Prisma__ProfileClient<T, Null = never, ExtArgs extends runtime.
   movements<T extends Prisma.Profile$movementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$movementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   roles<T extends Prisma.Profile$rolesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$rolesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rolesGranted<T extends Prisma.Profile$rolesGrantedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$rolesGrantedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  mediaAssets<T extends Prisma.Profile$mediaAssetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$mediaAssetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MediaAssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  subscriptions<T extends Prisma.Profile$subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  auditLogs<T extends Prisma.Profile$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdminAuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1191,8 +1895,14 @@ export interface Prisma__ProfileClient<T, Null = never, ExtArgs extends runtime.
  */
 export interface ProfileFieldRefs {
   readonly id: Prisma.FieldRef<"Profile", 'String'>
+  readonly email: Prisma.FieldRef<"Profile", 'String'>
   readonly displayName: Prisma.FieldRef<"Profile", 'String'>
   readonly phone: Prisma.FieldRef<"Profile", 'String'>
+  readonly status: Prisma.FieldRef<"Profile", 'ProfileStatus'>
+  readonly subscriber: Prisma.FieldRef<"Profile", 'Boolean'>
+  readonly authProvider: Prisma.FieldRef<"Profile", 'String'>
+  readonly lastLoginAt: Prisma.FieldRef<"Profile", 'DateTime'>
+  readonly lastDevice: Prisma.FieldRef<"Profile", 'String'>
   readonly createdAt: Prisma.FieldRef<"Profile", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Profile", 'DateTime'>
 }
@@ -1681,6 +2391,78 @@ export type Profile$rolesGrantedArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.UserRoleScalarFieldEnum | Prisma.UserRoleScalarFieldEnum[]
+}
+
+/**
+ * Profile.mediaAssets
+ */
+export type Profile$mediaAssetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MediaAsset
+   */
+  select?: Prisma.MediaAssetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MediaAsset
+   */
+  omit?: Prisma.MediaAssetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MediaAssetInclude<ExtArgs> | null
+  where?: Prisma.MediaAssetWhereInput
+  orderBy?: Prisma.MediaAssetOrderByWithRelationInput | Prisma.MediaAssetOrderByWithRelationInput[]
+  cursor?: Prisma.MediaAssetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MediaAssetScalarFieldEnum | Prisma.MediaAssetScalarFieldEnum[]
+}
+
+/**
+ * Profile.subscriptions
+ */
+export type Profile$subscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Subscription
+   */
+  select?: Prisma.SubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Subscription
+   */
+  omit?: Prisma.SubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubscriptionInclude<ExtArgs> | null
+  where?: Prisma.SubscriptionWhereInput
+  orderBy?: Prisma.SubscriptionOrderByWithRelationInput | Prisma.SubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.SubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubscriptionScalarFieldEnum | Prisma.SubscriptionScalarFieldEnum[]
+}
+
+/**
+ * Profile.auditLogs
+ */
+export type Profile$auditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AdminAuditLog
+   */
+  select?: Prisma.AdminAuditLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AdminAuditLog
+   */
+  omit?: Prisma.AdminAuditLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AdminAuditLogInclude<ExtArgs> | null
+  where?: Prisma.AdminAuditLogWhereInput
+  orderBy?: Prisma.AdminAuditLogOrderByWithRelationInput | Prisma.AdminAuditLogOrderByWithRelationInput[]
+  cursor?: Prisma.AdminAuditLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AdminAuditLogScalarFieldEnum | Prisma.AdminAuditLogScalarFieldEnum[]
 }
 
 /**

@@ -9,10 +9,7 @@
 * 🟢 You can import this file directly.
 */
 
-export const AppRole = {
-  CUSTOMER: 'CUSTOMER',
-  STAFF: 'STAFF',
-  ADMIN: 'ADMIN'
-} as const
 
-export type AppRole = (typeof AppRole)[keyof typeof AppRole]
+
+// This file is empty because there are no enums in the schema.
+export {}

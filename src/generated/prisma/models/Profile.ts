@@ -28,7 +28,6 @@ export type ProfileMinAggregateOutputType = {
   id: string | null
   displayName: string | null
   phone: string | null
-  role: $Enums.AppRole | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -37,7 +36,6 @@ export type ProfileMaxAggregateOutputType = {
   id: string | null
   displayName: string | null
   phone: string | null
-  role: $Enums.AppRole | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -46,7 +44,6 @@ export type ProfileCountAggregateOutputType = {
   id: number
   displayName: number
   phone: number
-  role: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -57,7 +54,6 @@ export type ProfileMinAggregateInputType = {
   id?: true
   displayName?: true
   phone?: true
-  role?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -66,7 +62,6 @@ export type ProfileMaxAggregateInputType = {
   id?: true
   displayName?: true
   phone?: true
-  role?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -75,7 +70,6 @@ export type ProfileCountAggregateInputType = {
   id?: true
   displayName?: true
   phone?: true
-  role?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -157,7 +151,6 @@ export type ProfileGroupByOutputType = {
   id: string
   displayName: string
   phone: string | null
-  role: $Enums.AppRole
   createdAt: Date
   updatedAt: Date
   _count: ProfileCountAggregateOutputType | null
@@ -187,22 +180,24 @@ export type ProfileWhereInput = {
   id?: Prisma.UuidFilter<"Profile"> | string
   displayName?: Prisma.StringFilter<"Profile"> | string
   phone?: Prisma.StringNullableFilter<"Profile"> | string | null
-  role?: Prisma.EnumAppRoleFilter<"Profile"> | $Enums.AppRole
   createdAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   orders?: Prisma.OrderListRelationFilter
   movements?: Prisma.StockMovementListRelationFilter
+  roles?: Prisma.UserRoleListRelationFilter
+  rolesGranted?: Prisma.UserRoleListRelationFilter
 }
 
 export type ProfileOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
-  role?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   orders?: Prisma.OrderOrderByRelationAggregateInput
   movements?: Prisma.StockMovementOrderByRelationAggregateInput
+  roles?: Prisma.UserRoleOrderByRelationAggregateInput
+  rolesGranted?: Prisma.UserRoleOrderByRelationAggregateInput
 }
 
 export type ProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -212,18 +207,18 @@ export type ProfileWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ProfileWhereInput | Prisma.ProfileWhereInput[]
   displayName?: Prisma.StringFilter<"Profile"> | string
   phone?: Prisma.StringNullableFilter<"Profile"> | string | null
-  role?: Prisma.EnumAppRoleFilter<"Profile"> | $Enums.AppRole
   createdAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Profile"> | Date | string
   orders?: Prisma.OrderListRelationFilter
   movements?: Prisma.StockMovementListRelationFilter
+  roles?: Prisma.UserRoleListRelationFilter
+  rolesGranted?: Prisma.UserRoleListRelationFilter
 }, "id">
 
 export type ProfileOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
-  role?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ProfileCountOrderByAggregateInput
@@ -238,7 +233,6 @@ export type ProfileScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Profile"> | string
   displayName?: Prisma.StringWithAggregatesFilter<"Profile"> | string
   phone?: Prisma.StringNullableWithAggregatesFilter<"Profile"> | string | null
-  role?: Prisma.EnumAppRoleWithAggregatesFilter<"Profile"> | $Enums.AppRole
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Profile"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Profile"> | Date | string
 }
@@ -247,51 +241,54 @@ export type ProfileCreateInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileUncheckedCreateInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
 }
 
 export type ProfileUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
 }
 
 export type ProfileCreateManyInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -300,7 +297,6 @@ export type ProfileUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -309,7 +305,6 @@ export type ProfileUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -328,7 +323,6 @@ export type ProfileCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
-  role?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -337,7 +331,6 @@ export type ProfileMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
-  role?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -346,7 +339,6 @@ export type ProfileMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   phone?: Prisma.SortOrder
-  role?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -381,28 +373,56 @@ export type ProfileUpdateOneRequiredWithoutOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutOrdersInput, Prisma.ProfileUpdateWithoutOrdersInput>, Prisma.ProfileUncheckedUpdateWithoutOrdersInput>
 }
 
-export type EnumAppRoleFieldUpdateOperationsInput = {
-  set?: $Enums.AppRole
+export type ProfileCreateNestedOneWithoutRolesInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutRolesInput, Prisma.ProfileUncheckedCreateWithoutRolesInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutRolesInput
+  connect?: Prisma.ProfileWhereUniqueInput
+}
+
+export type ProfileCreateNestedOneWithoutRolesGrantedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutRolesGrantedInput, Prisma.ProfileUncheckedCreateWithoutRolesGrantedInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutRolesGrantedInput
+  connect?: Prisma.ProfileWhereUniqueInput
+}
+
+export type ProfileUpdateOneRequiredWithoutRolesNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutRolesInput, Prisma.ProfileUncheckedCreateWithoutRolesInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutRolesInput
+  upsert?: Prisma.ProfileUpsertWithoutRolesInput
+  connect?: Prisma.ProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutRolesInput, Prisma.ProfileUpdateWithoutRolesInput>, Prisma.ProfileUncheckedUpdateWithoutRolesInput>
+}
+
+export type ProfileUpdateOneWithoutRolesGrantedNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfileCreateWithoutRolesGrantedInput, Prisma.ProfileUncheckedCreateWithoutRolesGrantedInput>
+  connectOrCreate?: Prisma.ProfileCreateOrConnectWithoutRolesGrantedInput
+  upsert?: Prisma.ProfileUpsertWithoutRolesGrantedInput
+  disconnect?: Prisma.ProfileWhereInput | boolean
+  delete?: Prisma.ProfileWhereInput | boolean
+  connect?: Prisma.ProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfileUpdateToOneWithWhereWithoutRolesGrantedInput, Prisma.ProfileUpdateWithoutRolesGrantedInput>, Prisma.ProfileUncheckedUpdateWithoutRolesGrantedInput>
 }
 
 export type ProfileCreateWithoutMovementsInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileUncheckedCreateWithoutMovementsInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileCreateOrConnectWithoutMovementsInput = {
@@ -425,40 +445,44 @@ export type ProfileUpdateWithoutMovementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutMovementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
 }
 
 export type ProfileCreateWithoutOrdersInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileUncheckedCreateWithoutOrdersInput = {
   id: string
   displayName?: string
   phone?: string | null
-  role?: $Enums.AppRole
   createdAt?: Date | string
   updatedAt?: Date | string
   movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
 }
 
 export type ProfileCreateOrConnectWithoutOrdersInput = {
@@ -481,20 +505,142 @@ export type ProfileUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
 }
 
 export type ProfileUncheckedUpdateWithoutOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.EnumAppRoleFieldUpdateOperationsInput | $Enums.AppRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+}
+
+export type ProfileCreateWithoutRolesInput = {
+  id: string
+  displayName?: string
+  phone?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  rolesGranted?: Prisma.UserRoleCreateNestedManyWithoutGranterInput
+}
+
+export type ProfileUncheckedCreateWithoutRolesInput = {
+  id: string
+  displayName?: string
+  phone?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  rolesGranted?: Prisma.UserRoleUncheckedCreateNestedManyWithoutGranterInput
+}
+
+export type ProfileCreateOrConnectWithoutRolesInput = {
+  where: Prisma.ProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutRolesInput, Prisma.ProfileUncheckedCreateWithoutRolesInput>
+}
+
+export type ProfileCreateWithoutRolesGrantedInput = {
+  id: string
+  displayName?: string
+  phone?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleCreateNestedManyWithoutUserInput
+}
+
+export type ProfileUncheckedCreateWithoutRolesGrantedInput = {
+  id: string
+  displayName?: string
+  phone?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  movements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutActorInput
+  roles?: Prisma.UserRoleUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type ProfileCreateOrConnectWithoutRolesGrantedInput = {
+  where: Prisma.ProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutRolesGrantedInput, Prisma.ProfileUncheckedCreateWithoutRolesGrantedInput>
+}
+
+export type ProfileUpsertWithoutRolesInput = {
+  update: Prisma.XOR<Prisma.ProfileUpdateWithoutRolesInput, Prisma.ProfileUncheckedUpdateWithoutRolesInput>
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutRolesInput, Prisma.ProfileUncheckedCreateWithoutRolesInput>
+  where?: Prisma.ProfileWhereInput
+}
+
+export type ProfileUpdateToOneWithWhereWithoutRolesInput = {
+  where?: Prisma.ProfileWhereInput
+  data: Prisma.XOR<Prisma.ProfileUpdateWithoutRolesInput, Prisma.ProfileUncheckedUpdateWithoutRolesInput>
+}
+
+export type ProfileUpdateWithoutRolesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  rolesGranted?: Prisma.UserRoleUpdateManyWithoutGranterNestedInput
+}
+
+export type ProfileUncheckedUpdateWithoutRolesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  rolesGranted?: Prisma.UserRoleUncheckedUpdateManyWithoutGranterNestedInput
+}
+
+export type ProfileUpsertWithoutRolesGrantedInput = {
+  update: Prisma.XOR<Prisma.ProfileUpdateWithoutRolesGrantedInput, Prisma.ProfileUncheckedUpdateWithoutRolesGrantedInput>
+  create: Prisma.XOR<Prisma.ProfileCreateWithoutRolesGrantedInput, Prisma.ProfileUncheckedCreateWithoutRolesGrantedInput>
+  where?: Prisma.ProfileWhereInput
+}
+
+export type ProfileUpdateToOneWithWhereWithoutRolesGrantedInput = {
+  where?: Prisma.ProfileWhereInput
+  data: Prisma.XOR<Prisma.ProfileUpdateWithoutRolesGrantedInput, Prisma.ProfileUncheckedUpdateWithoutRolesGrantedInput>
+}
+
+export type ProfileUpdateWithoutRolesGrantedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUpdateManyWithoutUserNestedInput
+}
+
+export type ProfileUncheckedUpdateWithoutRolesGrantedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  movements?: Prisma.StockMovementUncheckedUpdateManyWithoutActorNestedInput
+  roles?: Prisma.UserRoleUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -505,11 +651,15 @@ export type ProfileUncheckedUpdateWithoutOrdersInput = {
 export type ProfileCountOutputType = {
   orders: number
   movements: number
+  roles: number
+  rolesGranted: number
 }
 
 export type ProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | ProfileCountOutputTypeCountOrdersArgs
   movements?: boolean | ProfileCountOutputTypeCountMovementsArgs
+  roles?: boolean | ProfileCountOutputTypeCountRolesArgs
+  rolesGranted?: boolean | ProfileCountOutputTypeCountRolesGrantedArgs
 }
 
 /**
@@ -536,16 +686,31 @@ export type ProfileCountOutputTypeCountMovementsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.StockMovementWhereInput
 }
 
+/**
+ * ProfileCountOutputType without action
+ */
+export type ProfileCountOutputTypeCountRolesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserRoleWhereInput
+}
+
+/**
+ * ProfileCountOutputType without action
+ */
+export type ProfileCountOutputTypeCountRolesGrantedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserRoleWhereInput
+}
+
 
 export type ProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   displayName?: boolean
   phone?: boolean
-  role?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   orders?: boolean | Prisma.Profile$ordersArgs<ExtArgs>
   movements?: boolean | Prisma.Profile$movementsArgs<ExtArgs>
+  roles?: boolean | Prisma.Profile$rolesArgs<ExtArgs>
+  rolesGranted?: boolean | Prisma.Profile$rolesGrantedArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["profile"]>
 
@@ -553,7 +718,6 @@ export type ProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   displayName?: boolean
   phone?: boolean
-  role?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["profile"]>
@@ -562,7 +726,6 @@ export type ProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   displayName?: boolean
   phone?: boolean
-  role?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["profile"]>
@@ -571,15 +734,16 @@ export type ProfileSelectScalar = {
   id?: boolean
   displayName?: boolean
   phone?: boolean
-  role?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "displayName" | "phone" | "role" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
+export type ProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "displayName" | "phone" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
 export type ProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | Prisma.Profile$ordersArgs<ExtArgs>
   movements?: boolean | Prisma.Profile$movementsArgs<ExtArgs>
+  roles?: boolean | Prisma.Profile$rolesArgs<ExtArgs>
+  rolesGranted?: boolean | Prisma.Profile$rolesGrantedArgs<ExtArgs>
   _count?: boolean | Prisma.ProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -590,12 +754,13 @@ export type $ProfilePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   objects: {
     orders: Prisma.$OrderPayload<ExtArgs>[]
     movements: Prisma.$StockMovementPayload<ExtArgs>[]
+    roles: Prisma.$UserRolePayload<ExtArgs>[]
+    rolesGranted: Prisma.$UserRolePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     displayName: string
     phone: string | null
-    role: $Enums.AppRole
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["profile"]>
@@ -994,6 +1159,8 @@ export interface Prisma__ProfileClient<T, Null = never, ExtArgs extends runtime.
   readonly [Symbol.toStringTag]: "PrismaPromise"
   orders<T extends Prisma.Profile$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   movements<T extends Prisma.Profile$movementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$movementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  roles<T extends Prisma.Profile$rolesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$rolesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  rolesGranted<T extends Prisma.Profile$rolesGrantedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profile$rolesGrantedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1026,7 +1193,6 @@ export interface ProfileFieldRefs {
   readonly id: Prisma.FieldRef<"Profile", 'String'>
   readonly displayName: Prisma.FieldRef<"Profile", 'String'>
   readonly phone: Prisma.FieldRef<"Profile", 'String'>
-  readonly role: Prisma.FieldRef<"Profile", 'AppRole'>
   readonly createdAt: Prisma.FieldRef<"Profile", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Profile", 'DateTime'>
 }
@@ -1467,6 +1633,54 @@ export type Profile$movementsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.StockMovementScalarFieldEnum | Prisma.StockMovementScalarFieldEnum[]
+}
+
+/**
+ * Profile.roles
+ */
+export type Profile$rolesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserRole
+   */
+  select?: Prisma.UserRoleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserRole
+   */
+  omit?: Prisma.UserRoleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserRoleInclude<ExtArgs> | null
+  where?: Prisma.UserRoleWhereInput
+  orderBy?: Prisma.UserRoleOrderByWithRelationInput | Prisma.UserRoleOrderByWithRelationInput[]
+  cursor?: Prisma.UserRoleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserRoleScalarFieldEnum | Prisma.UserRoleScalarFieldEnum[]
+}
+
+/**
+ * Profile.rolesGranted
+ */
+export type Profile$rolesGrantedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserRole
+   */
+  select?: Prisma.UserRoleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserRole
+   */
+  omit?: Prisma.UserRoleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserRoleInclude<ExtArgs> | null
+  where?: Prisma.UserRoleWhereInput
+  orderBy?: Prisma.UserRoleOrderByWithRelationInput | Prisma.UserRoleOrderByWithRelationInput[]
+  cursor?: Prisma.UserRoleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserRoleScalarFieldEnum | Prisma.UserRoleScalarFieldEnum[]
 }
 
 /**

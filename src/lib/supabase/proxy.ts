@@ -38,8 +38,19 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (adminPath && data?.claims) {
-    const role = (data.claims.app_metadata as { role?: string } | undefined)?.role;
-    if (role !== "admin" && role !== "staff") {
+    const metadata = data.claims.app_metadata as
+      | { role?: string; roles?: string[] }
+      | undefined;
+    const roles = new Set([metadata?.role, ...(metadata?.roles ?? [])]);
+    const adminRoles = new Set([
+      "superadmin",
+      "admin",
+      "warehouse",
+      "customer-support",
+      "content-manager",
+      "staff",
+    ]);
+    if (![...roles].some((role) => role && adminRoles.has(role))) {
       if (path.startsWith("/api/")) {
         return NextResponse.json({ error: "forbidden" }, { status: 403 });
       }

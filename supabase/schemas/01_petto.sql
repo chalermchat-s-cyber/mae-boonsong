@@ -1,4 +1,4 @@
-create type public.app_role as enum ('customer', 'staff', 'admin');
+create type public.app_role as enum ('customer', 'staff', 'admin', 'superadmin');
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -79,7 +79,7 @@ security invoker
 set search_path = ''
 as $$
   select coalesce(
-    (select auth.jwt() -> 'app_metadata' ->> 'role') in ('staff', 'admin'),
+    (select auth.jwt() -> 'app_metadata' ->> 'role') in ('staff', 'admin', 'superadmin'),
     false
   );
 $$;

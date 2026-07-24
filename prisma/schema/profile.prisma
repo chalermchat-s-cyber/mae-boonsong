@@ -1,20 +1,13 @@
-enum AppRole {
-  CUSTOMER @map("customer")
-  STAFF    @map("staff")
-  ADMIN    @map("admin")
-
-  @@map("app_role")
-}
-
 model Profile {
-  id          String          @id @db.Uuid
-  displayName String          @default("") @map("display_name")
-  phone       String?
-  role        AppRole         @default(CUSTOMER)
-  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  orders      Order[]
-  movements   StockMovement[]
+  id           String          @id @db.Uuid
+  displayName  String          @default("") @map("display_name")
+  phone        String?
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orders       Order[]
+  movements    StockMovement[]
+  roles        UserRole[]      @relation("ProfileRoles")
+  rolesGranted UserRole[]      @relation("RoleGranter")
 
   @@map("profiles")
 }

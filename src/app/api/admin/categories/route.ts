@@ -1,32 +1,100 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
-import type { CategoryDef } from "@/app/products-data";
+import { requirePermission } from "@/lib/auth/authorization";
+import { prisma } from "@/lib/prisma";
+import {
+  requestAudit,
+  slugifyTaxonomy,
+  taxonomyError,
+} from "@/lib/taxonomy-api";
 
-/** GET /api/admin/categories — product categories (also feeds the storefront). */
+const present = (category: { id: string; label: string; nameTh: string }) => ({
+  id: category.id,
+  label: category.label,
+  th: category.nameTh,
+});
+
+/**
+ * GET /api/admin/categories
+ * Lists active categories for the taxonomy page and product form options.
+ */
 export async function GET() {
-  return NextResponse.json(store().categories);
+  try {
+    await requirePermission("taxonomy.read");
+    const categories = await prisma.productCategory.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, label: true, nameTh: true },
+    });
+    return NextResponse.json(categories.map(present));
+  } catch (error) {
+    return taxonomyError(error);
+  }
 }
 
-/** POST /api/admin/categories — create. Body: { th, label }. id is slugified from label. */
+/**
+ * POST /api/admin/categories
+ * Creates a category at the end of the display order and records an audit log.
+ * Requires the `taxonomy.manage` permission.
+ */
 export async function POST(req: Request) {
-  const body = await req.json();
-  const th = String(body.th ?? "").trim();
-  const label = String(body.label ?? "").trim();
-  if (!th || !label) {
-    return NextResponse.json(
-      { error: "th and label are required" },
-      { status: 400 },
-    );
+  try {
+    const auth = await requirePermission("taxonomy.manage");
+    const body = await req.json();
+    const nameTh = String(body.th ?? "").trim();
+    const label = String(body.label ?? "").trim();
+    if (!nameTh || !label) {
+      return NextResponse.json(
+        { error: "กรุณากรอกชื่อหมวดภาษาไทยและภาษาอังกฤษ" },
+        { status: 422 },
+      );
+    }
+    if (nameTh.length > 100 || label.length > 100) {
+      return NextResponse.json({ error: "ชื่อต้องไม่เกิน 100 ตัวอักษร" }, { status: 422 });
+    }
+    const duplicate = await prisma.productCategory.findFirst({
+      where: {
+        OR: [
+          { nameTh: { equals: nameTh, mode: "insensitive" } },
+          { label: { equals: label, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return NextResponse.json({ error: "มีหมวดหมู่นี้อยู่แล้ว" }, { status: 409 });
+    }
+    const highest = await prisma.productCategory.aggregate({
+      _max: { sortOrder: true },
+    });
+    const baseId = slugifyTaxonomy(label, "cat");
+    const id = (await prisma.productCategory.findUnique({ where: { id: baseId } }))
+      ? `${baseId}-${crypto.randomUUID().slice(0, 6)}`
+      : baseId;
+    const audit = requestAudit(req);
+    const category = await prisma.$transaction(async (tx) => {
+      const created = await tx.productCategory.create({
+        data: {
+          id,
+          label,
+          nameTh,
+          sortOrder: (highest._max.sortOrder ?? -1) + 1,
+        },
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          actorId: auth.userId,
+          action: "taxonomy.category.create",
+          entityType: "ProductCategory",
+          entityId: created.id,
+          after: { id: created.id, label: created.label, th: created.nameTh },
+          ...audit,
+        },
+      });
+      return created;
+    });
+    return NextResponse.json(present(category), { status: 201 });
+  } catch (error) {
+    return taxonomyError(error);
   }
-  const s = store();
-  let id = label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  if (!id) id = `cat-${s.categories.length + 1}`;
-  while (s.categories.some((c) => c.id === id)) id = `${id}-2`;
-  const category: CategoryDef = { id, label, th };
-  s.categories.push(category);
-  return NextResponse.json(category, { status: 201 });
 }

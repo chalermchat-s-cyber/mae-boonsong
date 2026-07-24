@@ -131,6 +131,8 @@ petto/
 
 ## Deploy & Release (GHA → Vercel)
 
+> 📖 **คู่มือฉบับละเอียด** — pipeline นี้คืออะไร ทำงานยังไงทีละขั้น และตั้งค่าใช้งานเองตั้งแต่ศูนย์ (สร้าง repo, `vercel link`, token/secrets, first run, ผูกโดเมน, rollback, troubleshooting) อยู่ที่ **[docs/DEPLOY.md](docs/DEPLOY.md)**
+
 > ⚠️ **ห้าม deploy มือ** — ทุก deploy วิ่งผ่าน GitHub Actions (Jenkins ถูก retire ทั้ง org แล้ว ไฟล์ `Jenkinsfile` ในรีโปเป็น tombstone เฉย ๆ) และ **deploy จาก `main` เท่านั้น** ตาม branch gate `feature → dev → main`
 
 Pipeline: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) — **ทุก step เขียน inline ใน yml** (ไม่มี wrapper script) รันบน self-hosted runner (`[self-hosted, linux, arm64, uplift-deploy]`) → typecheck gate → compute version → build บน runner (bake `NEXT_PUBLIC_APP_VERSION`) → `vercel deploy --prebuilt --prod` → **push tag `vX.Y.Z` เฉพาะเมื่อ deploy สำเร็จ** → **publish GitHub Release** จาก tag อัตโนมัติ → smoke test ที่โดเมนจริง

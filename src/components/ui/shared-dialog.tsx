@@ -47,11 +47,19 @@ export function SharedDialog({
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent
         className={cn(
-          scrollable && "flex max-h-[85vh] flex-col",
+          // scrollable: ถอด padding รวมของ modal ออก แล้วให้แต่ละส่วนถือ padding
+          // ของตัวเอง — header ติดขอบบน / footer ติดขอบล่าง / ตัว body เป็น
+          // scroll container เต็มความกว้าง ทำให้ scrollbar ชิดขอบ modal จริงๆ
+          scrollable && "flex max-h-[85vh] flex-col gap-0 p-0",
           className,
         )}
       >
-        <DialogHeader className={cn(scrollable && "shrink-0", headerClassName)}>
+        <DialogHeader
+          className={cn(
+            scrollable && "shrink-0 border-b border-border/60 px-6 pb-4 pt-6",
+            headerClassName,
+          )}
+        >
           <DialogTitle>{title}</DialogTitle>
           {description ? (
             <DialogDescription>{description}</DialogDescription>
@@ -60,10 +68,8 @@ export function SharedDialog({
         {children ? (
           <div
             className={cn(
-              // px-1.5: กันขอบ focus-ring (3px) ของ input/editor ที่ชิดซ้าย/ขวาไม่ให้ถูก
-              // overflow container clip ("ตกขอบ" ตอน active)
               scrollable
-                ? "flex-1 overflow-y-auto px-1.5 py-2"
+                ? "flex-1 overflow-y-auto px-6 py-4"
                 : "flex flex-col gap-4 py-1",
               bodyClassName,
             )}
@@ -73,7 +79,11 @@ export function SharedDialog({
         ) : null}
         {footer ? (
           <DialogFooter
-            className={cn("gap-2", scrollable && "shrink-0", footerClassName)}
+            className={cn(
+              "gap-2",
+              scrollable && "shrink-0 border-t border-border/60 px-6 py-4",
+              footerClassName,
+            )}
           >
             {footer}
           </DialogFooter>

@@ -11,14 +11,14 @@ import {
 import {
   PRODUCTS,
   SUBSCRIPTION_INTERVALS,
-  type BagSize,
   type Product,
   type SubscriptionInterval,
+  type Variant,
 } from "@/app/products-data";
 
 type CartLine = {
   productId: string;
-  bagSize: BagSize;
+  variantId: string;
   subscription: SubscriptionInterval;
   quantity: number;
 };
@@ -26,7 +26,7 @@ type CartLine = {
 type CartItem = {
   line: CartLine;
   product: Product;
-  bag: { size: BagSize; kg: number; price: number; stock: number };
+  variant: Variant;
   unitPrice: number; // after subscription discount
   subtotal: number;
   intervalLabel: string;
@@ -44,7 +44,7 @@ type CartCtx = {
   toggle: () => void;
   add: (
     productId: string,
-    bagSize: BagSize,
+    variantId: string,
     subscription: SubscriptionInterval,
     qty?: number,
   ) => void;
@@ -55,12 +55,20 @@ type CartCtx = {
 };
 
 const Ctx = createContext<CartCtx | null>(null);
-const STORAGE_KEY = "petto:cart:v1";
+// v2: cart lines เปลี่ยนจาก bagSize เป็น variantId (สินค้าเป็น generic variants แล้ว)
+const STORAGE_KEY = "petto:cart:v2";
 
 const keyOf = (l: CartLine) =>
-  `${l.productId}__${l.bagSize}__${l.subscription}`;
+  `${l.productId}__${l.variantId}__${l.subscription}`;
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({
+  products = PRODUCTS,
+  children,
+}: {
+  /** แคตตาล็อกจาก server (store) — fallback เป็น seed ตอนไม่มีคนส่งมา */
+  products?: Product[];
+  children: ReactNode;
+}) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [isOpen, setOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -87,19 +95,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo<CartCtx>(() => {
     const items: CartItem[] = lines
       .map((line) => {
-        const product = PRODUCTS.find((x) => x.id === line.productId);
+        const product = products.find((x) => x.id === line.productId);
         if (!product) return null;
-        const bag = product.bagSizes.find((b) => b.size === line.bagSize);
-        if (!bag) return null;
+        const variant = product.variants.find((v) => v.id === line.variantId);
+        if (!variant) return null;
         const interval = SUBSCRIPTION_INTERVALS.find(
           (i) => i.id === line.subscription,
         );
         const discountPct = interval?.discount ?? 0;
-        const unitPrice = Math.round(bag.price * (1 - discountPct));
+        const unitPrice = Math.round(variant.price * (1 - discountPct));
         return {
           line,
           product,
-          bag,
+          variant,
           unitPrice,
           subtotal: unitPrice * line.quantity,
           intervalLabel: interval?.label ?? "One-time",
@@ -120,18 +128,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
       close: () => setOpen(false),
       toggle: () => setOpen((v) => !v),
       lineKey: keyOf,
-      add: (productId, bagSize, subscription, qty = 1) => {
-        const k = keyOf({ productId, bagSize, subscription, quantity: 0 });
+      add: (productId, variantId, subscription, qty = 1) => {
+        const k = keyOf({ productId, variantId, subscription, quantity: 0 });
         setLines((prev) => {
-          const idx = prev.findIndex(
-            (l) => keyOf(l) === k,
-          );
+          const idx = prev.findIndex((l) => keyOf(l) === k);
           if (idx >= 0) {
             const next = [...prev];
             next[idx] = { ...next[idx], quantity: next[idx].quantity + qty };
             return next;
           }
-          return [...prev, { productId, bagSize, subscription, quantity: qty }];
+          return [...prev, { productId, variantId, subscription, quantity: qty }];
         });
         setOpen(true);
       },
@@ -147,7 +153,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ),
       clear: () => setLines([]),
     };
-  }, [lines, isOpen]);
+  }, [lines, isOpen, products]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

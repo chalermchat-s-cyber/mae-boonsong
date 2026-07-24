@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Repeat, Trash2, Users } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
+import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,6 @@ import {
   type DataTableFilter,
 } from "@/components/ui/data-table";
 import {
-  CUSTOMERS,
   LOGIN_PROVIDER,
   thb,
   type Customer,
@@ -94,16 +94,15 @@ const COLUMNS: ColumnDef<Customer>[] = [
   {
     id: "provider",
     header: "เข้าสู่ระบบผ่าน",
+    align: "center",
     accessor: (c) => LOGIN_PROVIDER[c.provider].th,
-    cell: (c) => {
-      const p = LOGIN_PROVIDER[c.provider];
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/10 px-2.5 py-0.5 text-xs text-carbon">
-          <span className={`size-1.5 rounded-full ${p.dot}`} aria-hidden />
-          {p.th}
-        </span>
-      );
-    },
+    cell: (c) => (
+      <ProviderIcon
+        provider={c.provider}
+        label={LOGIN_PROVIDER[c.provider].th}
+        className="mx-auto"
+      />
+    ),
   },
   {
     id: "lastLogin",
@@ -149,8 +148,21 @@ const FILTERS: DataTableFilter<Customer>[] = [
 ];
 
 export default function AdminCustomers() {
-  // Mock customer list held in state so create/edit/delete demo the real flow.
-  const [rows, setRows] = React.useState<Customer[]>(CUSTOMERS);
+  // Customers live behind /api/admin/customers; mutations go through the API.
+  const [rows, setRows] = React.useState<Customer[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/admin/customers")
+      .then((res) => res.json())
+      .then((data) => {
+        setRows(data);
+        setLoading(false);
+      });
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Customer | null>(null);
@@ -179,47 +191,34 @@ export default function AdminCustomers() {
     setDialogOpen(true);
   };
 
-  const save = () => {
-    const subscriber = form.subscriber === "sub";
-    if (editing) {
-      setRows((prev) =>
-        prev.map((c) =>
-          c.id === editing.id
-            ? {
-                ...c,
-                name: form.name.trim() || c.name,
-                email: form.email.trim() || c.email,
-                subscriber,
-              }
-            : c,
-        ),
-      );
-    } else {
-      setRows((prev) => [
-        {
-          id: `c-${Date.now()}`,
-          name: form.name.trim() || "ลูกค้าใหม่",
-          email: form.email.trim() || "customer@example.com",
-          orders: 0,
-          spent: 0,
-          subscriber,
-          joined: new Date().toISOString().slice(0, 10),
-          provider: "email",
-          lastLogin: "—",
-          lastDevice: "ยังไม่เคยเข้าสู่ระบบ",
-        },
-        ...prev,
-      ]);
-    }
+  const save = async () => {
+    const payload = {
+      name: form.name,
+      email: form.email,
+      subscriber: form.subscriber === "sub",
+    };
+    await fetch(
+      editing ? `/api/admin/customers/${editing.id}` : "/api/admin/customers",
+      {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    );
     setDialogOpen(false);
+    void refresh();
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const ids = new Set(pendingDelete.map((c) => c.id));
-    setRows((prev) => prev.filter((c) => !ids.has(c.id)));
+    await fetch("/api/admin/customers", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: pendingDelete.map((c) => c.id) }),
+    });
     clearSelectionRef.current?.();
     setPendingDelete(null);
+    void refresh();
   };
 
   return (
@@ -240,6 +239,7 @@ export default function AdminCustomers() {
         pageSize={8}
         mobileInfiniteScroll
         selectable
+        loading={loading}
         rowActions={{
           onEdit: openEdit,
           onDelete: (c) => {

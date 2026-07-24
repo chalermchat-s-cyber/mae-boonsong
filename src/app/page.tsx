@@ -6,7 +6,11 @@ import { Atelier } from "@/components/landing/Atelier";
 import { Footer } from "@/components/landing/Footer";
 import { CartDrawer } from "@/components/landing/CartDrawer";
 import { CartProvider } from "@/lib/cart-context";
+import { store } from "@/lib/admin-store";
 import { PRODUCTS, SHOP } from "./products-data";
+
+// อ่าน toggle ของ section จาก settings ทุก request — ปิดจากหลังบ้านแล้วเห็นผลทันที
+export const dynamic = "force-dynamic";
 
 const SITE = "https://petto.uplifttech.dev";
 
@@ -48,25 +52,29 @@ const storeJsonLd = {
         brand: p.brand,
         category: p.category,
       },
-      price: p.bagSizes[1].price,
+      price: p.variants[Math.min(1, p.variants.length - 1)]?.price ?? 0,
       priceCurrency: "THB",
     })),
   },
 };
 
 export default function HomePage() {
+  // Section toggles + เนื้อหา + แคตตาล็อกสินค้า มาจากหลังบ้านทั้งหมด
+  // (Hero + ตารางสินค้าเป็นแกน ปิดไม่ได้)
+  const { showFeedCalculator, showAtelier, atelier } = store().storefront;
+  const products = store().products;
   return (
-    <CartProvider>
+    <CartProvider products={products}>
       <script type="application/ld+json" suppressHydrationWarning>
         {JSON.stringify(storeJsonLd)}
       </script>
-      <Navbar />
+      <Navbar showFeedCalc={showFeedCalculator} showAtelier={showAtelier} />
       <CartDrawer />
       <main id="top">
         <Hero />
-        <FeedCalculator />
-        <ProductGrid />
-        <Atelier />
+        {showFeedCalculator && <FeedCalculator />}
+        <ProductGrid products={products} categories={store().categories} />
+        {showAtelier && <Atelier content={atelier} />}
       </main>
       <Footer />
     </CartProvider>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, Package, PencilRuler } from "lucide-react";
+import { Boxes, ClipboardList, Package } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
@@ -11,44 +11,24 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DataTable,
   type ColumnDef,
   type DataTableFilter,
 } from "@/components/ui/data-table";
-import {
-  PRODUCTS,
-  CATEGORIES,
-  type BagSize,
-  type Category,
-} from "../../products-data";
-import { thb } from "../_data";
-
-const catLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.th ?? id;
-
-/** One row per product × bag size — the SKU-level view the products table only sums up. */
-type StockRow = {
-  key: string;
-  productName: string;
-  productNameEn: string;
-  image: string;
-  category: Category;
-  size: BagSize;
-  price: number;
-  stock: number;
-};
-
-const INITIAL_ROWS: StockRow[] = PRODUCTS.flatMap((p) =>
-  p.bagSizes.map((b) => ({
-    key: `${p.id}__${b.size}`,
-    productName: p.name,
-    productNameEn: p.nameEn,
-    image: p.image,
-    category: p.category,
-    size: b.size,
-    price: b.price,
-    stock: b.stock,
-  })),
-);
+import type { CategoryDef } from "../../products-data";
+// Type-only imports — the ledger itself runs server-side behind /api/admin/stock.
+import type {
+  MovementType,
+  StockMovement,
+  StockRow,
+} from "@/lib/admin-store";
 
 /** ใกล้หมด threshold — same cut-off the dashboard's low-stock list uses. */
 const LOW_STOCK = 40;
@@ -59,7 +39,22 @@ function stockStatus(stock: number): { th: string; tone: string } {
   return { th: "ปกติ", tone: "success" };
 }
 
-const COLUMNS: ColumnDef<StockRow>[] = [
+const MOVEMENT_TYPE: Record<
+  MovementType,
+  { th: string; tone: string; hint: string }
+> = {
+  in: { th: "รับเข้า", tone: "success", hint: "รับสินค้าเข้าคลัง (+)" },
+  out: { th: "ตัดออก", tone: "warning", hint: "ตัดออก/เสียหาย/ตัวอย่าง (−)" },
+  count: {
+    th: "ปรับยอดนับจริง",
+    tone: "info",
+    hint: "กรอกจำนวนที่นับได้จริง — ระบบบันทึกส่วนต่างเป็น log",
+  },
+};
+
+const buildColumns = (
+  catLabel: (id: string) => string,
+): ColumnDef<StockRow>[] => [
   {
     id: "product",
     header: "สินค้า",
@@ -85,11 +80,18 @@ const COLUMNS: ColumnDef<StockRow>[] = [
     ),
   },
   {
-    id: "size",
-    header: "ขนาดถุง",
-    accessor: (r) => r.size,
+    id: "variant",
+    header: "ตัวเลือก",
+    accessor: (r) => r.variantName,
     sortable: true,
-    cell: (r) => <span className="font-mono text-xs text-carbon">{r.size}</span>,
+    cell: (r) => (
+      <div className="leading-tight">
+        <p className="font-mono text-xs text-carbon">{r.variantName}</p>
+        {r.variantDetail && (
+          <p className="text-[11px] text-stone">{r.variantDetail}</p>
+        )}
+      </div>
+    ),
   },
   {
     id: "category",
@@ -97,14 +99,6 @@ const COLUMNS: ColumnDef<StockRow>[] = [
     accessor: (r) => catLabel(r.category),
     sortable: true,
     cell: (r) => <span className="text-stone">{catLabel(r.category)}</span>,
-  },
-  {
-    id: "price",
-    header: "ราคาถุง",
-    accessor: (r) => r.price,
-    sortable: true,
-    align: "right",
-    cell: (r) => <>฿{thb(r.price)}</>,
   },
   {
     id: "stock",
@@ -123,6 +117,19 @@ const COLUMNS: ColumnDef<StockRow>[] = [
     ),
   },
   {
+    id: "movements",
+    header: "เคลื่อนไหว",
+    accessor: (r) => r.movementCount,
+    sortable: true,
+    align: "center",
+    cell: (r) =>
+      r.movementCount > 0 ? (
+        <span className="tabular-nums text-stone">{r.movementCount} รายการ</span>
+      ) : (
+        <span className="text-xs text-stone/60">ยังไม่มี log</span>
+      ),
+  },
+  {
     id: "status",
     header: "สถานะ",
     accessor: (r) => stockStatus(r.stock).th,
@@ -133,23 +140,23 @@ const COLUMNS: ColumnDef<StockRow>[] = [
   },
 ];
 
-const FILTERS: DataTableFilter<StockRow>[] = [
+const buildFilters = (
+  categories: CategoryDef[],
+  variantNames: string[],
+): DataTableFilter<StockRow>[] => [
   {
     id: "category",
     label: "หมวดสินค้า",
     type: "multi",
     accessor: (r) => r.category,
-    options: CATEGORIES.map((c) => ({ value: c.id, label: c.th })),
+    options: categories.map((c) => ({ value: c.id, label: c.th })),
   },
   {
-    id: "size",
-    label: "ขนาดถุง",
+    id: "variant",
+    label: "ตัวเลือก",
     type: "multi",
-    accessor: (r) => r.size,
-    options: (["1kg", "3kg", "8kg"] as BagSize[]).map((s) => ({
-      value: s,
-      label: s,
-    })),
+    accessor: (r) => r.variantName,
+    options: variantNames.map((name) => ({ value: name, label: name })),
   },
   {
     id: "status",
@@ -163,33 +170,85 @@ const FILTERS: DataTableFilter<StockRow>[] = [
   },
 ];
 
-export default function AdminStock() {
-  // Mock inventory held in state so the adjust dialog demos the real flow.
-  const [rows, setRows] = React.useState<StockRow[]>(INITIAL_ROWS);
+const fmtWhen = (iso: string) =>
+  new Date(iso).toLocaleString("th-TH", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
-  // adjust dialog — targets one row (pencil) or the whole selection (bulk bar)
+export default function AdminStock() {
+  // Balances are DERIVED from the movement ledger server-side — this page never
+  // writes a stock number directly, it only appends movements.
+  const [rows, setRows] = React.useState<StockRow[]>([]);
+  const [categories, setCategories] = React.useState<CategoryDef[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    void Promise.all([
+      fetch("/api/admin/stock").then((res) => res.json()),
+      fetch("/api/admin/categories").then((res) => res.json()),
+    ]).then(([data, cats]: [StockRow[], CategoryDef[]]) => {
+      setRows(data);
+      setCategories(cats);
+      setLoading(false);
+    });
+  }, []);
+
+  const catLabel = React.useCallback(
+    (id: string) => categories.find((c) => c.id === id)?.th ?? id,
+    [categories],
+  );
+  const columns = React.useMemo(() => buildColumns(catLabel), [catLabel]);
+  const variantNames = React.useMemo(
+    () => [...new Set(rows.map((r) => r.variantName))],
+    [rows],
+  );
+  const filters = React.useMemo(
+    () => buildFilters(categories, variantNames),
+    [categories, variantNames],
+  );
+
+  // movement dialog — one SKU (with its ledger) or the whole selection
   const [targets, setTargets] = React.useState<StockRow[] | null>(null);
-  const [stockValue, setStockValue] = React.useState("");
+  const [history, setHistory] = React.useState<StockMovement[] | null>(null);
+  const [type, setType] = React.useState<MovementType>("in");
+  const [qty, setQty] = React.useState("");
+  const [note, setNote] = React.useState("");
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
-  const openAdjust = (t: StockRow[], clear?: () => void) => {
+  const openMovement = (t: StockRow[], clear?: () => void) => {
     clearSelectionRef.current = clear ?? null;
-    setStockValue(t.length === 1 ? String(t[0].stock) : "");
+    setType("in");
+    setQty("");
+    setNote("");
     setTargets(t);
+    setHistory(null);
+    if (t.length === 1) {
+      void fetch(`/api/admin/stock/movements?key=${encodeURIComponent(t[0].key)}`)
+        .then((res) => res.json())
+        .then(setHistory);
+    }
   };
 
-  const saveAdjust = () => {
+  const saveMovement = async () => {
     if (!targets) return;
-    const value = Math.max(0, Number(stockValue) || 0);
-    const keys = new Set(targets.map((t) => t.key));
-    setRows((prev) =>
-      prev.map((r) => (keys.has(r.key) ? { ...r, stock: value } : r)),
-    );
+    const res = await fetch("/api/admin/stock/movements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        keys: targets.map((t) => t.key),
+        type,
+        qty: Number(qty) || 0,
+        note,
+      }),
+    });
+    setRows(await res.json());
     clearSelectionRef.current?.();
     setTargets(null);
   };
 
   const lowCount = rows.filter((r) => r.stock <= LOW_STOCK).length;
+  const single = targets?.length === 1 ? targets[0] : null;
 
   return (
     <>
@@ -207,13 +266,13 @@ export default function AdminStock() {
       />
 
       <DataTable
-        columns={COLUMNS}
+        columns={columns}
         data={rows}
         getRowKey={(r) => r.key}
         sortable
         searchable
         searchPlaceholder="ค้นหาสินค้าในสต๊อก"
-        filters={FILTERS}
+        filters={filters}
         columnToggle
         stickyHeader
         stickyFirstColumn
@@ -221,9 +280,11 @@ export default function AdminStock() {
         mobileInfiniteScroll
         selectable
         dense
+        loading={loading}
+        onRowClick={(r) => openMovement([r])}
         rowActions={{
-          onEdit: (r) => openAdjust([r]),
-          editLabel: "ปรับสต๊อก",
+          onEdit: (r) => openMovement([r]),
+          editLabel: "ดู log / บันทึกเคลื่อนไหว",
         }}
         emptyState={
           <EmptyState
@@ -238,9 +299,10 @@ export default function AdminStock() {
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => openAdjust(selected, clear)}
+              onClick={() => openMovement(selected, clear)}
             >
-              <PencilRuler className="size-4" aria-hidden /> ปรับสต๊อกที่เลือก
+              <ClipboardList className="size-4" aria-hidden />
+              บันทึกเคลื่อนไหวที่เลือก
             </Button>
           </BulkActionBar>
         )}
@@ -251,26 +313,108 @@ export default function AdminStock() {
         onOpenChange={(open) => {
           if (!open) setTargets(null);
         }}
-        title="ปรับสต๊อก"
-        description={
-          targets?.length === 1
-            ? `${targets[0].productName} · ถุง ${targets[0].size} (คงเหลือ ${targets[0].stock})`
-            : `ตั้งจำนวนคงเหลือใหม่ให้ ${targets?.length ?? 0} รายการที่เลือก`
+        title={
+          single
+            ? `${single.productName} · ${single.variantName}`
+            : "บันทึกเคลื่อนไหวสต๊อก"
         }
-        onSave={saveAdjust}
-        saveLabel="บันทึกสต๊อก"
+        description={
+          single
+            ? `คงเหลือปัจจุบัน ${single.stock} — ยอดคำนวณจาก log ไม่แก้ตัวเลขตรงๆ`
+            : `บันทึกรายการเดียวกันให้ ${targets?.length ?? 0} SKU ที่เลือก`
+        }
+        onSave={saveMovement}
+        saveLabel="บันทึกรายการ"
+        scrollable={Boolean(single)}
       >
-        <div className="space-y-1.5">
-          <Label htmlFor="stock-value">จำนวนคงเหลือใหม่</Label>
-          <Input
-            id="stock-value"
-            type="number"
-            min={0}
-            value={stockValue}
-            onChange={(e) => setStockValue(e.target.value)}
-            placeholder="0"
-            autoFocus
-          />
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>ประเภทรายการ</Label>
+              <Select
+                value={type}
+                onValueChange={(v) => setType(v as MovementType)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(MOVEMENT_TYPE) as MovementType[]).map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {MOVEMENT_TYPE[t].th}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-stone">{MOVEMENT_TYPE[type].hint}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="mv-qty">
+                {type === "count" ? "จำนวนที่นับได้จริง" : "จำนวน"}
+              </Label>
+              <Input
+                id="mv-qty"
+                type="number"
+                min={0}
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mv-note">หมายเหตุ</Label>
+            <Input
+              id="mv-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="เช่น รับล็อตผลิต #L-0718 / ถุงชำรุด"
+            />
+          </div>
+
+          {single && (
+            <div className="space-y-1.5">
+              <Label>ประวัติเคลื่อนไหวล่าสุด</Label>
+              {history == null ? (
+                <p className="px-1 py-2 text-xs text-stone">กำลังโหลด…</p>
+              ) : history.length === 0 ? (
+                <p className="px-1 py-2 text-xs text-stone">
+                  ยังไม่มีรายการ — ยอดปัจจุบันคือยอดตั้งต้น
+                </p>
+              ) : (
+                <div className="overflow-hidden rounded-md border border-carbon/10">
+                  {history.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 border-b border-carbon/[0.07] bg-bone px-3 py-2 text-sm last:border-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 text-carbon">
+                          <StatusPill tone={MOVEMENT_TYPE[m.type].tone}>
+                            {MOVEMENT_TYPE[m.type].th}
+                          </StatusPill>
+                          <span className="truncate text-xs text-stone">
+                            {m.note}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-xs text-stone">
+                          {fmtWhen(m.at)} · {m.by}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 font-mono text-sm font-semibold tabular-nums ${
+                          m.qty < 0 ? "text-rust" : "text-carbon"
+                        }`}
+                      >
+                        {m.qty > 0 ? `+${m.qty}` : m.qty}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </FormDialog>
     </>

@@ -13,6 +13,23 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: APP_VERSION,
   },
+  // Defence-in-depth for user uploads: bytes are magic-sniffed at upload time
+  // (media-storage.ts), and anything under /uploads additionally can never
+  // execute script or be MIME-sniffed into something active.
+  async headers() {
+    return [
+      {
+        source: "/uploads/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; img-src 'self'; style-src 'none'; script-src 'none'",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

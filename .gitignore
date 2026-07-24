@@ -11,3 +11,7 @@ tsconfig.tsbuildinfo
 screenshots
 .onboard
 
+
+# demo uploads (media center) — local only
+public/uploads/*
+!public/uploads/.gitkeep

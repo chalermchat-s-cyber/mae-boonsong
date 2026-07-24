@@ -23,22 +23,7 @@ import {
   type ColumnDef,
   type DataTableFilter,
 } from "@/components/ui/data-table";
-
-type Promo = {
-  code: string;
-  type: string;
-  scope: string;
-  used: number;
-  limit: string;
-  active: boolean;
-};
-
-const PROMOS: Promo[] = [
-  { code: "WELCOME12", type: "ลด 12%", scope: "ลูกค้าใหม่", used: 214, limit: "ไม่จำกัด", active: true },
-  { code: "SUB8", type: "ลด 8%", scope: "สมัครรายรอบ", used: 342, limit: "ไม่จำกัด", active: true },
-  { code: "PETTO150", type: "ลด ฿150", scope: "ยอดขั้นต่ำ ฿1,000", used: 87, limit: "500 สิทธิ์", active: true },
-  { code: "SONGKRAN", type: "ลด 20%", scope: "เทศกาลสงกรานต์", used: 640, limit: "หมดอายุแล้ว", active: false },
-];
+import type { Promo } from "../_data";
 
 type PromoForm = {
   code: string;
@@ -118,8 +103,21 @@ const FILTERS: DataTableFilter<Promo>[] = [
 ];
 
 export default function AdminPromotions() {
-  // Mock promo codes held in state so create/edit/delete demo the real flow.
-  const [rows, setRows] = React.useState<Promo[]>(PROMOS);
+  // Promo codes live behind /api/admin/promotions; mutations go through the API.
+  const [rows, setRows] = React.useState<Promo[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/admin/promotions")
+      .then((res) => res.json())
+      .then((data) => {
+        setRows(data);
+        setLoading(false);
+      });
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Promo | null>(null);
@@ -148,45 +146,38 @@ export default function AdminPromotions() {
     setDialogOpen(true);
   };
 
-  const save = () => {
-    const active = form.active === "on";
-    if (editing) {
-      setRows((prev) =>
-        prev.map((p) =>
-          p.code === editing.code
-            ? {
-                ...p,
-                code: form.code.trim().toUpperCase() || p.code,
-                type: form.type.trim() || p.type,
-                scope: form.scope.trim() || p.scope,
-                limit: form.limit.trim() || p.limit,
-                active,
-              }
-            : p,
-        ),
-      );
-    } else {
-      setRows((prev) => [
-        {
-          code: form.code.trim().toUpperCase() || `PETTO${prev.length + 1}`,
-          type: form.type.trim() || "ลด 10%",
-          scope: form.scope.trim() || "ทุกออเดอร์",
-          used: 0,
-          limit: form.limit.trim() || "ไม่จำกัด",
-          active,
-        },
-        ...prev,
-      ]);
-    }
+  const save = async () => {
+    const payload = {
+      code: form.code,
+      type: form.type,
+      scope: form.scope,
+      limit: form.limit,
+      active: form.active === "on",
+    };
+    await fetch(
+      editing
+        ? `/api/admin/promotions/${editing.code}`
+        : "/api/admin/promotions",
+      {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    );
     setDialogOpen(false);
+    void refresh();
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const codes = new Set(pendingDelete.map((p) => p.code));
-    setRows((prev) => prev.filter((p) => !codes.has(p.code)));
+    await fetch("/api/admin/promotions", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codes: pendingDelete.map((p) => p.code) }),
+    });
     clearSelectionRef.current?.();
     setPendingDelete(null);
+    void refresh();
   };
 
   return (
@@ -207,6 +198,7 @@ export default function AdminPromotions() {
         pageSize={8}
         mobileInfiniteScroll
         selectable
+        loading={loading}
         rowActions={{
           onEdit: openEdit,
           onDelete: (p) => {

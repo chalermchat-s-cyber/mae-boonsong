@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Trash2, UserCog } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
+import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,6 @@ import {
   type DataTableFilter,
 } from "@/components/ui/data-table";
 import {
-  USERS,
   USER_ROLE,
   LOGIN_PROVIDER,
   type AdminUser,
@@ -92,16 +92,15 @@ const COLUMNS: ColumnDef<AdminUser>[] = [
   {
     id: "provider",
     header: "เข้าสู่ระบบผ่าน",
+    align: "center",
     accessor: (u) => LOGIN_PROVIDER[u.provider].th,
-    cell: (u) => {
-      const p = LOGIN_PROVIDER[u.provider];
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/10 px-2.5 py-0.5 text-xs text-carbon">
-          <span className={`size-1.5 rounded-full ${p.dot}`} aria-hidden />
-          {p.th}
-        </span>
-      );
-    },
+    cell: (u) => (
+      <ProviderIcon
+        provider={u.provider}
+        label={LOGIN_PROVIDER[u.provider].th}
+        className="mx-auto"
+      />
+    ),
   },
   {
     id: "lastLogin",
@@ -157,8 +156,21 @@ const FILTERS: DataTableFilter<AdminUser>[] = [
 ];
 
 export default function AdminUsers() {
-  // Mock account list held in state so create/edit/delete demo the real flow.
-  const [rows, setRows] = React.useState<AdminUser[]>(USERS);
+  // Accounts live behind /api/admin/users; mutations go through the API.
+  const [rows, setRows] = React.useState<AdminUser[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/admin/users")
+      .then((res) => res.json())
+      .then((data) => {
+        setRows(data);
+        setLoading(false);
+      });
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AdminUser | null>(null);
@@ -183,46 +195,32 @@ export default function AdminUsers() {
     setDialogOpen(true);
   };
 
-  const save = () => {
-    if (editing) {
-      setRows((prev) =>
-        prev.map((u) =>
-          u.id === editing.id
-            ? {
-                ...u,
-                name: form.name.trim() || u.name,
-                email: form.email.trim() || u.email,
-                role: form.role,
-                status: form.status,
-              }
-            : u,
-        ),
-      );
-    } else {
-      setRows((prev) => [
-        {
-          id: `u-${Date.now()}`,
-          name: form.name.trim() || "ผู้ใช้ใหม่",
-          email: form.email.trim() || "user@example.com",
-          role: form.role,
-          status: form.status,
-          provider: "email",
-          lastLogin: "—",
-          lastDevice: "ยังไม่เคยเข้าสู่ระบบ",
-          joined: new Date().toISOString().slice(0, 10),
-        },
-        ...prev,
-      ]);
-    }
+  const save = async () => {
+    const payload = {
+      name: form.name,
+      email: form.email,
+      role: form.role,
+      status: form.status,
+    };
+    await fetch(editing ? `/api/admin/users/${editing.id}` : "/api/admin/users", {
+      method: editing ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
     setDialogOpen(false);
+    void refresh();
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const ids = new Set(pendingDelete.map((u) => u.id));
-    setRows((prev) => prev.filter((u) => !ids.has(u.id)));
+    await fetch("/api/admin/users", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: pendingDelete.map((u) => u.id) }),
+    });
     clearSelectionRef.current?.();
     setPendingDelete(null);
+    void refresh();
   };
 
   return (
@@ -243,6 +241,7 @@ export default function AdminUsers() {
         pageSize={8}
         mobileInfiniteScroll
         selectable
+        loading={loading}
         rowActions={{
           onEdit: openEdit,
           onDelete: (u) => {

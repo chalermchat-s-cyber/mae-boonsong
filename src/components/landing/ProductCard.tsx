@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
 import {
   SUBSCRIPTION_INTERVALS,
-  type BagSize,
   type Product,
   type SubscriptionInterval,
 } from "@/app/products-data";
@@ -14,25 +13,40 @@ const THB = new Intl.NumberFormat("th-TH");
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const [bagSize, setBagSize] = useState<BagSize>(product.bagSizes[1].size); // default 3kg
-  const [subscription, setSubscription] = useState<SubscriptionInterval>("4w");
+  // per-product toggles จากหลังบ้าน — ปิดแล้วซ่อน choice ทิ้งทั้งบล็อก
+  const sizeChoice = product.storefrontOptions?.sizeChoice ?? true;
+  const subscriptionChoice = product.storefrontOptions?.subscriptionChoice ?? true;
+  // default = ตัวเลือกกลาง (ถ้ามี ≥2) เหมือนเดิม
+  const defaultVariant =
+    product.variants[Math.min(1, product.variants.length - 1)];
+  const [variantId, setVariantId] = useState<string>(defaultVariant.id);
+  const [subscription, setSubscription] = useState<SubscriptionInterval>(
+    subscriptionChoice ? "4w" : "one-time",
+  );
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
 
-  const selectedBag = product.bagSizes.find((b) => b.size === bagSize)!;
+  const selectedVariant =
+    product.variants.find((v) => v.id === variantId) ?? defaultVariant;
   const interval = SUBSCRIPTION_INTERVALS.find((i) => i.id === subscription)!;
-  const displayPrice = Math.round(selectedBag.price * (1 - interval.discount));
+  const displayPrice = Math.round(selectedVariant.price * (1 - interval.discount));
 
   return (
     <article className="group relative">
       {/* Image — bone bg with thin border */}
       <figure className="relative w-full aspect-square overflow-hidden bg-paper border border-carbon/8">
-        <Image
-          src={product.image}
-          alt={`${product.nameEn} — PETTO`}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover"
-        />
+        {product.image ? (
+          <Image
+            src={product.image}
+            alt={`${product.nameEn} — PETTO`}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover"
+          />
+        ) : (
+          <span className="grid size-full place-items-center font-mono text-[10px] tracking-[0.3em] uppercase text-carbon/30">
+            No image
+          </span>
+        )}
 
         {/* Badge */}
         {product.badge && (
@@ -65,43 +79,65 @@ export function ProductCard({ product }: { product: Product }) {
           {product.name}
         </p>
 
-        {/* Bag size segmented control */}
+        {/* Variant segmented control — ปิดได้รายสินค้าจากหลังบ้าน */}
+        {sizeChoice && product.variants.length > 1 ? (
         <div className="mt-5">
           <div className="flex items-baseline justify-between mb-2">
             <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-carbon/50">
-              Bag size
+              Options
             </span>
-            <span className="font-mono text-[10px] text-carbon/40 tabular-nums">
-              {selectedBag.kg} kg
-            </span>
+            {selectedVariant.detail && (
+              <span className="font-mono text-[10px] text-carbon/40 tabular-nums">
+                {selectedVariant.detail}
+              </span>
+            )}
           </div>
-          <div className="grid grid-cols-3 border border-carbon/15">
-            {product.bagSizes.map((b) => (
+          <div
+            className="grid border border-carbon/15"
+            style={{
+              gridTemplateColumns: `repeat(${product.variants.length}, 1fr)`,
+            }}
+          >
+            {product.variants.map((v, i) => (
               <button
-                key={b.size}
+                key={v.id}
                 type="button"
-                onClick={() => setBagSize(b.size)}
-                aria-pressed={bagSize === b.size}
-                className={`btn-tactile py-2.5 text-[12px] font-medium tabular-nums transition-colors ${
-                  bagSize === b.size
+                onClick={() => setVariantId(v.id)}
+                aria-pressed={variantId === v.id}
+                className={`btn-tactile px-1 py-2.5 text-[12px] font-medium tabular-nums transition-colors ${
+                  variantId === v.id
                     ? "bg-carbon text-bone"
                     : "text-carbon/65 hover:text-carbon"
-                } ${b.size !== product.bagSizes[product.bagSizes.length - 1].size ? "border-r border-carbon/15" : ""}`}
+                } ${i !== product.variants.length - 1 ? "border-r border-carbon/15" : ""}`}
               >
-                {b.size.replace("kg", "")}
-                <span
-                  className={`block text-[9px] font-mono tracking-[0.15em] ${
-                    bagSize === b.size ? "text-bone/65" : "text-carbon/40"
-                  }`}
-                >
-                  KG
-                </span>
+                {v.name}
+                {v.detail && (
+                  <span
+                    className={`block truncate text-[9px] font-mono tracking-[0.1em] ${
+                      variantId === v.id ? "text-bone/65" : "text-carbon/40"
+                    }`}
+                  >
+                    {v.detail}
+                  </span>
+                )}
               </button>
             ))}
           </div>
         </div>
+        ) : (
+          <div className="mt-5 flex items-baseline justify-between border border-carbon/15 px-3 py-2.5">
+            <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-carbon/50">
+              Options
+            </span>
+            <span className="text-[12px] font-medium tabular-nums text-carbon">
+              {selectedVariant.name}
+              {selectedVariant.detail ? ` · ${selectedVariant.detail}` : ""}
+            </span>
+          </div>
+        )}
 
-        {/* Subscription radio row */}
+        {/* Subscription radio row — ปิดได้รายสินค้าจากหลังบ้าน */}
+        {subscriptionChoice && (
         <div className="mt-4">
           <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-carbon/50 mb-2">
             Delivery
@@ -134,6 +170,7 @@ export function ProductCard({ product }: { product: Product }) {
             ))}
           </ul>
         </div>
+        )}
 
         {/* Price + add */}
         <div className="mt-5 flex items-end justify-between gap-3">
@@ -142,7 +179,7 @@ export function ProductCard({ product }: { product: Product }) {
               ฿{THB.format(displayPrice)}
               {interval.discount > 0 && (
                 <span className="font-mono text-[11px] text-carbon/35 line-through ml-2 font-normal">
-                  ฿{THB.format(selectedBag.price)}
+                  ฿{THB.format(selectedVariant.price)}
                 </span>
               )}
             </p>
@@ -152,7 +189,7 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
           <button
             type="button"
-            onClick={() => add(product.id, bagSize, subscription)}
+            onClick={() => add(product.id, selectedVariant.id, subscription)}
             className="btn-tactile inline-flex items-center gap-2 px-4 py-3 bg-carbon text-bone font-mono text-[10px] tracking-[0.25em] uppercase hover:bg-rust transition-colors shrink-0"
             aria-label={`Add ${product.nameEn} to bag`}
           >

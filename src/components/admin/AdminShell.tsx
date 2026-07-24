@@ -1,7 +1,8 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/admin", label: "ภาพรวม", en: "Dashboard", icon: LayoutDashboard },
@@ -33,12 +35,28 @@ const NAV = [
 ];
 
 // TODO(auth): swap for the real session once auth lands — demo shows the owner.
-const SESSION_ADMIN = { name: "Anon Suphatphon", role: "เจ้าของร้าน" };
-
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({
+  children,
+  admin,
+}: {
+  children: React.ReactNode;
+  admin: { name: string; role: string };
+}) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = React.useState(false);
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const signOut = async () => {
+    setSigningOut(true);
+    const { error } = await createClient().auth.signOut({ scope: "local" });
+    if (error) {
+      setSigningOut(false);
+      return;
+    }
+    router.replace("/signin");
+    router.refresh();
+  };
 
   return (
     <div className="min-h-[100dvh] bg-bone text-carbon">
@@ -83,22 +101,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {/* ── admin profile ── */}
           <div className="mt-3 flex items-center gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5">
             <div className="grid size-9 shrink-0 place-items-center rounded-full bg-carbon text-xs font-bold text-bone">
-              {SESSION_ADMIN.name.charAt(0)}
+              {admin.name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-carbon">
-                {SESSION_ADMIN.name}
+                {admin.name}
               </p>
-              <p className="truncate text-xs text-stone">{SESSION_ADMIN.role}</p>
+              <p className="truncate text-xs text-stone">{admin.role}</p>
             </div>
-            <Link
-              href="/signin"
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              disabled={signingOut}
               title="ออกจากระบบ"
               aria-label="ออกจากระบบ"
-              className="grid size-8 shrink-0 place-items-center rounded-md text-stone transition-colors hover:bg-carbon/[0.05] hover:text-rust"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-stone transition-colors hover:bg-carbon/[0.05] hover:text-rust disabled:cursor-wait disabled:opacity-50"
             >
               <LogOut className="size-4" />
-            </Link>
+            </button>
           </div>
         </aside>
 

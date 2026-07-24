@@ -2,7 +2,19 @@
 // Eight products. Each ships in three bag sizes. Subscription pricing
 // is computed at runtime in cart-context.
 
-export type BagSize = "1kg" | "3kg" | "8kg";
+/**
+ * ตัวเลือกของสินค้า (item variant) — generic ไม่ผูกกับ "ถุงอาหารหมา":
+ * จะเป็นขนาดถุง, ไซซ์, แพ็ค, รสชาติ ฯลฯ ก็ได้ ราคา/สต๊อกแยกต่อ variant
+ * (stock ที่นี่คือยอดตั้งต้น — ความเคลื่อนไหวจริงอยู่ใน stock ledger)
+ */
+export type Variant = {
+  id: string;
+  name: string;
+  /** รายละเอียดเสริม เช่น น้ำหนัก/หน่วย/คำอธิบายสั้น */
+  detail?: string;
+  price: number;
+  stock: number;
+};
 
 export type SubscriptionInterval = "one-time" | "4w" | "6w" | "8w";
 
@@ -13,10 +25,10 @@ export type Product = {
   nameEn: string;
   brand: string;
   category: Category;
-  lifeStage: "puppy" | "adult" | "senior" | "all";
+  lifeStage: string; // id จาก LIFE_STAGES (จัดการได้จากหลังบ้าน)
   protein: string; // "Lamb · barley", "Salmon · sweet potato"
   pricePerKg: number; // THB per kg — base
-  bagSizes: { size: BagSize; kg: number; price: number; stock: number }[];
+  variants: Variant[];
   rating: number;
   ratingCount: number;
   image: string;
@@ -24,11 +36,33 @@ export type Product = {
   guaranteedAnalysis: { k: string; v: string }[];
   description: string;
   badge?: "bestseller" | "new" | "vet-formulated" | null;
+  /**
+   * เปิด/ปิดตัวเลือกบนการ์ดหน้าร้าน "เป็นรายสินค้า" — ไม่กำหนด = เปิดทั้งคู่
+   * - sizeChoice: ตัวเลือกขนาดถุง (ปิดแล้วขายเฉพาะถุง 3kg ราคาเดียว)
+   * - subscriptionChoice: ตัวเลือกการบริโภค/สมัครรายรอบ (ปิดแล้วซื้อครั้งเดียวเท่านั้น)
+   */
+  storefrontOptions?: { sizeChoice?: boolean; subscriptionChoice?: boolean };
 };
 
-export type Category = "kibble" | "wet" | "treats" | "chews";
+/**
+ * หมวดหมู่เป็น dynamic แล้ว (จัดการได้จาก ตั้งค่า → หมวดหมู่สินค้า) — id เลยเป็น
+ * string เปิดกว้าง ไม่ใช่ union ตายตัว; รายการด้านล่างคือ seed ตั้งต้นของ store
+ */
+export type Category = string;
 
-export const CATEGORIES: { id: Category; label: string; th: string }[] = [
+export type CategoryDef = { id: string; label: string; th: string };
+
+export type LifeStageDef = { id: string; th: string };
+
+/** ช่วงวัย — dynamic เหมือนหมวดหมู่ (จัดการได้จาก admin) — รายการนี้คือ seed */
+export const LIFE_STAGES: LifeStageDef[] = [
+  { id: "puppy", th: "ลูกสุนัข" },
+  { id: "adult", th: "โตเต็มวัย" },
+  { id: "senior", th: "สูงวัย" },
+  { id: "all", th: "ทุกช่วงวัย" },
+];
+
+export const CATEGORIES: CategoryDef[] = [
   { id: "kibble", label: "Kibble", th: "อาหารเม็ด" },
   { id: "wet", label: "Wet food", th: "อาหารเปียก" },
   { id: "treats", label: "Treats", th: "ขนม" },
@@ -58,10 +92,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "adult",
     protein: "Lamb · barley",
     pricePerKg: 320,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 380, stock: 142 },
-      { size: "3kg", kg: 3, price: 960, stock: 87 },
-      { size: "8kg", kg: 8, price: 2280, stock: 34 },
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 380, stock: 142 },
+      { id: "3kg", name: "3kg", detail: "3 กก.", price: 960, stock: 87 },
+      { id: "8kg", name: "8kg", detail: "8 กก.", price: 2280, stock: 34 },
     ],
     rating: 4.9,
     ratingCount: 1428,
@@ -98,10 +132,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "all",
     protein: "Salmon · sweet potato",
     pricePerKg: 360,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 420, stock: 96 },
-      { size: "3kg", kg: 3, price: 1080, stock: 52 },
-      { size: "8kg", kg: 8, price: 2540, stock: 28 },
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 420, stock: 96 },
+      { id: "3kg", name: "3kg", detail: "3 กก.", price: 1080, stock: 52 },
+      { id: "8kg", name: "8kg", detail: "8 กก.", price: 2540, stock: 28 },
     ],
     rating: 4.8,
     ratingCount: 1167,
@@ -138,10 +172,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "puppy",
     protein: "Beef · pumpkin",
     pricePerKg: 380,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 440, stock: 68 },
-      { size: "3kg", kg: 3, price: 1140, stock: 41 },
-      { size: "8kg", kg: 8, price: 2680, stock: 19 },
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 440, stock: 68 },
+      { id: "3kg", name: "3kg", detail: "3 กก.", price: 1140, stock: 41 },
+      { id: "8kg", name: "8kg", detail: "8 กก.", price: 2680, stock: 19 },
     ],
     rating: 4.9,
     ratingCount: 824,
@@ -178,10 +212,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "adult",
     protein: "Duck · root veg",
     pricePerKg: 280,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 320, stock: 124 },
-      { size: "3kg", kg: 3, price: 840, stock: 78 },
-      { size: "8kg", kg: 8, price: 1980, stock: 26 },
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 320, stock: 124 },
+      { id: "3kg", name: "3kg", detail: "3 กก.", price: 840, stock: 78 },
+      { id: "8kg", name: "8kg", detail: "8 กก.", price: 1980, stock: 26 },
     ],
     rating: 4.7,
     ratingCount: 612,
@@ -216,10 +250,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "all",
     protein: "Venison liver",
     pricePerKg: 480,
-    bagSizes: [
-      { size: "1kg", kg: 0.2, price: 180, stock: 218 },
-      { size: "3kg", kg: 0.5, price: 380, stock: 142 },
-      { size: "8kg", kg: 1, price: 680, stock: 68 },
+    variants: [
+      { id: "1kg", name: "200g", detail: "0.2 กก.", price: 180, stock: 218 },
+      { id: "3kg", name: "500g", detail: "0.5 กก.", price: 380, stock: 142 },
+      { id: "8kg", name: "1kg", detail: "1 กก.", price: 680, stock: 68 },
     ],
     rating: 4.9,
     ratingCount: 2341,
@@ -247,10 +281,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "all",
     protein: "Mackerel",
     pricePerKg: 520,
-    bagSizes: [
-      { size: "1kg", kg: 0.15, price: 160, stock: 184 },
-      { size: "3kg", kg: 0.4, price: 320, stock: 96 },
-      { size: "8kg", kg: 0.8, price: 540, stock: 42 },
+    variants: [
+      { id: "1kg", name: "150g", detail: "0.15 กก.", price: 160, stock: 184 },
+      { id: "3kg", name: "400g", detail: "0.4 กก.", price: 320, stock: 96 },
+      { id: "8kg", name: "800g", detail: "0.8 กก.", price: 540, stock: 42 },
     ],
     rating: 4.6,
     ratingCount: 487,
@@ -279,10 +313,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "adult",
     protein: "Elk antler",
     pricePerKg: 0,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 480, stock: 56 },
-      { size: "3kg", kg: 1, price: 920, stock: 32 }, // 2-pack
-      { size: "8kg", kg: 1, price: 1680, stock: 14 }, // 4-pack
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 480, stock: 56 },
+      { id: "3kg", name: "2-pack", detail: "1 กก./ชิ้น", price: 920, stock: 32 },
+      { id: "8kg", name: "4-pack", detail: "1 กก./ชิ้น", price: 1680, stock: 14 },
     ],
     rating: 4.8,
     ratingCount: 692,
@@ -309,10 +343,10 @@ export const PRODUCTS: Product[] = [
     lifeStage: "senior",
     protein: "Chicken · turmeric",
     pricePerKg: 340,
-    bagSizes: [
-      { size: "1kg", kg: 1, price: 400, stock: 78 },
-      { size: "3kg", kg: 3, price: 1020, stock: 41 },
-      { size: "8kg", kg: 8, price: 2420, stock: 22 },
+    variants: [
+      { id: "1kg", name: "1kg", detail: "1 กก.", price: 400, stock: 78 },
+      { id: "3kg", name: "3kg", detail: "3 กก.", price: 1020, stock: 41 },
+      { id: "8kg", name: "8kg", detail: "8 กก.", price: 2420, stock: 22 },
     ],
     rating: 4.7,
     ratingCount: 543,

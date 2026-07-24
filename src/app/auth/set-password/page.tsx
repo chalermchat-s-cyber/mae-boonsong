@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import { createClient as createIsolatedClient } from "@supabase/supabase-js";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@/lib/supabase/client";
 
 type LinkState = "checking" | "ready" | "invalid" | "complete";
 
@@ -16,7 +16,23 @@ export default function SetPasswordPage() {
   const [confirmation, setConfirmation] = React.useState("");
   const [error, setError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  const supabase = React.useMemo(() => createClient(), []);
+  // Invite links must not replace an Admin session that happens to be open in
+  // the same browser. This client keeps the invite session in memory only.
+  const supabase = React.useMemo(
+    () =>
+      createIsolatedClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+          },
+        },
+      ),
+    [],
+  );
 
   React.useEffect(() => {
     async function initializeInviteSession() {
@@ -73,7 +89,7 @@ export default function SetPasswordPage() {
       setSaving(false);
       return;
     }
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     setSaving(false);
     setState("complete");
   }

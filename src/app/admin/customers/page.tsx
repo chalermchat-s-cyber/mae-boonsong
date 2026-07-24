@@ -151,12 +151,25 @@ export default function AdminCustomers() {
   // Customers live behind /api/admin/customers; mutations go through the API.
   const [rows, setRows] = React.useState<Customer[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [apiError, setApiError] = React.useState("");
 
   const refresh = React.useCallback(() => {
     void fetch("/api/admin/customers")
-      .then((res) => res.json())
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error ?? "โหลดข้อมูลลูกค้าไม่สำเร็จ");
+        return body;
+      })
       .then((data) => {
         setRows(data);
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        setApiError(
+          error instanceof Error ? error.message : "โหลดข้อมูลลูกค้าไม่สำเร็จ",
+        );
         setLoading(false);
       });
   }, []);
@@ -192,38 +205,75 @@ export default function AdminCustomers() {
   };
 
   const save = async () => {
-    const payload = {
-      name: form.name,
-      email: form.email,
-      subscriber: form.subscriber === "sub",
-    };
-    await fetch(
-      editing ? `/api/admin/customers/${editing.id}` : "/api/admin/customers",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
-    setDialogOpen(false);
-    void refresh();
+    setSaving(true);
+    setApiError("");
+    try {
+      const response = await fetch(
+        editing ? `/api/admin/customers/${editing.id}` : "/api/admin/customers",
+        {
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            subscriber: form.subscriber === "sub",
+          }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error ?? "บันทึกลูกค้าไม่สำเร็จ");
+      setDialogOpen(false);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "บันทึกลูกค้าไม่สำเร็จ");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    await fetch("/api/admin/customers", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: pendingDelete.map((c) => c.id) }),
-    });
-    clearSelectionRef.current?.();
-    setPendingDelete(null);
-    void refresh();
+    setDeleting(true);
+    setApiError("");
+    try {
+      const response = await fetch("/api/admin/customers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: pendingDelete.map((c) => c.id) }),
+      });
+      const body = await response.json();
+      if (!response.ok && response.status !== 207) {
+        throw new Error(body?.error ?? "ลบลูกค้าไม่สำเร็จ");
+      }
+      if (body.failed?.length) {
+        setApiError(
+          body.failed
+            .map((item: { error: string }) => item.error)
+            .join(" · "),
+        );
+      }
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "ลบลูกค้าไม่สำเร็จ");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <>
       <PageHead eyebrow="People" title="ลูกค้า" />
+
+      {apiError ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {apiError}
+        </p>
+      ) : null}
 
       <DataTable
         columns={COLUMNS}
@@ -286,6 +336,7 @@ export default function AdminCustomers() {
             : "เพิ่มลูกค้าใหม่เข้าระบบด้วยตนเอง"
         }
         onSave={save}
+        saving={saving}
         saveLabel={editing ? "บันทึก" : "เพิ่มลูกค้า"}
         saveIcon={editing ? undefined : <Plus className="size-4" aria-hidden />}
       >
@@ -341,6 +392,7 @@ export default function AdminCustomers() {
             : `${pendingDelete?.length ?? 0} รายชื่อ`
         }
         onConfirm={confirmDelete}
+        loading={deleting}
       />
     </>
   );

@@ -62,8 +62,13 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (data?.claims && (path === "/signin" || path === "/signup")) {
+    const metadata = data.claims.app_metadata as
+      | { role?: string; roles?: string[] }
+      | undefined;
+    const roles = new Set([metadata?.role, ...(metadata?.roles ?? [])]);
     const destination = request.nextUrl.clone();
-    destination.pathname = "/profile";
+    destination.pathname =
+      roles.has("superadmin") || roles.has("admin") ? "/admin" : "/profile";
     destination.search = "";
     return NextResponse.redirect(destination);
   }

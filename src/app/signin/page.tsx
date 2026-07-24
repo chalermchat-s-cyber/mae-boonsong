@@ -25,16 +25,23 @@ export default function SignInPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const { error: authError } = await createClient().auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data, error: authError } =
+      await createClient().auth.signInWithPassword({
+        email,
+        password,
+      });
     setSubmitting(false);
     if (authError) {
       setError(authError.message);
       return;
     }
-    router.replace("/profile");
+    const metadata = data.user.app_metadata as
+      | { role?: string; roles?: string[] }
+      | undefined;
+    const roles = new Set([metadata?.role, ...(metadata?.roles ?? [])]);
+    router.replace(
+      roles.has("superadmin") || roles.has("admin") ? "/admin" : "/profile",
+    );
     router.refresh();
   };
 

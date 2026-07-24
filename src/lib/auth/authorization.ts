@@ -23,6 +23,16 @@ export async function getAuthorizationContext(): Promise<AuthorizationContext> {
   const userId = data?.claims?.sub;
   if (error || !userId) throw new AuthorizationError(401, "unauthorized");
 
+  // The database status blocks suspended users immediately, even while an
+  // already-issued Supabase access token has not expired yet.
+  const profile = await prisma.profile.findUnique({
+    where: { id: userId },
+    select: { status: true },
+  });
+  if (!profile || profile.status === "SUSPENDED") {
+    throw new AuthorizationError(403, "account suspended");
+  }
+
   const assignments = await prisma.userRole.findMany({
     where: {
       userId,
@@ -64,4 +74,3 @@ export async function requirePermission(
   }
   return context;
 }
-

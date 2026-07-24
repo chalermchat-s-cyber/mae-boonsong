@@ -21,9 +21,9 @@ const STATS = [
 export default function AdminDashboard() {
   const max = Math.max(...REVENUE_7D);
   const lowStock = PRODUCTS.flatMap((p) =>
-    p.bagSizes
-      .filter((b) => b.stock <= 40)
-      .map((b) => ({ name: p.nameEn, size: b.size, stock: b.stock })),
+    p.variants
+      .filter((v) => v.stock <= 40)
+      .map((v) => ({ name: p.nameEn, size: v.name, stock: v.stock })),
   ).slice(0, 6);
 
   return (

@@ -9,9 +9,12 @@ import {
   ReceiptText,
   Users,
   UserCog,
+  Images,
   Tag,
+  Tags,
   Settings,
   ArrowUpRight,
+  LogOut,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -19,13 +22,18 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "ภาพรวม", en: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "สินค้า", en: "Products", icon: Package },
+  { href: "/admin/taxonomy", label: "หมวดหมู่", en: "Taxonomy", icon: Tags },
   { href: "/admin/stock", label: "สต๊อก", en: "Stock", icon: Boxes },
   { href: "/admin/orders", label: "ออเดอร์", en: "Orders", icon: ReceiptText },
   { href: "/admin/customers", label: "ลูกค้า", en: "Customers", icon: Users },
   { href: "/admin/users", label: "ผู้ใช้", en: "Users", icon: UserCog },
+  { href: "/admin/media", label: "มีเดีย", en: "Media", icon: Images },
   { href: "/admin/promotions", label: "โปรโมชัน", en: "Promotions", icon: Tag },
   { href: "/admin/settings", label: "ตั้งค่า", en: "Settings", icon: Settings },
 ];
+
+// TODO(auth): swap for the real session once auth lands — demo shows the owner.
+const SESSION_ADMIN = { name: "Anon Suphatphon", role: "เจ้าของร้าน" };
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -71,6 +79,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             ดูหน้าร้าน
             <ArrowUpRight className="size-4" />
           </Link>
+
+          {/* ── admin profile ── */}
+          <div className="mt-3 flex items-center gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5">
+            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-carbon text-xs font-bold text-bone">
+              {SESSION_ADMIN.name.charAt(0)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-carbon">
+                {SESSION_ADMIN.name}
+              </p>
+              <p className="truncate text-xs text-stone">{SESSION_ADMIN.role}</p>
+            </div>
+            <Link
+              href="/signin"
+              title="ออกจากระบบ"
+              aria-label="ออกจากระบบ"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-stone transition-colors hover:bg-carbon/[0.05] hover:text-rust"
+            >
+              <LogOut className="size-4" />
+            </Link>
+          </div>
         </aside>
 
         {/* ── main ── */}

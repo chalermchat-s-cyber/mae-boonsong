@@ -118,7 +118,7 @@ export async function POST(req: Request) {
             productId: created.id,
             variantId: variant.id,
             quantity: variant.stockOnHand,
-            movementType: "INITIAL",
+            movementType: "in",
             note: "Initial stock from product creation",
             createdBy: auth.userId,
           })),

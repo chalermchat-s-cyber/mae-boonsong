@@ -141,7 +141,7 @@ export async function PATCH(req: Request, { params }: Params) {
                 productId: id,
                 variantId: created.id,
                 quantity: variant.stock,
-                movementType: "INITIAL",
+                movementType: "in",
                 note: "Initial stock from variant creation",
                 createdBy: auth.userId,
               },

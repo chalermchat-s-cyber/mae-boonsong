@@ -1,0 +1,39 @@
+model Order {
+  id          BigInt      @id @default(autoincrement())
+  orderNumber String      @unique @default(dbgenerated()) @map("order_number")
+  customerId  String      @map("customer_id") @db.Uuid
+  status      String      @default("pending")
+  currency    String      @default("THB")
+  subtotal    Int
+  discount    Int         @default(0)
+  shipping    Int         @default(0)
+  total       Int
+  delivery    Json
+  payment     Json        @default("{}")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer    Profile     @relation(fields: [customerId], references: [id])
+  items       OrderItem[]
+
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   BigInt  @id @default(autoincrement())
+  orderId              BigInt  @map("order_id")
+  productId            String  @map("product_id")
+  variantId            String  @map("variant_id")
+  name                 String
+  quantity             Int
+  unitPrice            Int     @map("unit_price")
+  subscriptionInterval Int?    @map("subscription_interval")
+  snapshot             Json    @default("{}")
+  order                Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product              Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId, variantId])
+  @@map("order_items")
+}

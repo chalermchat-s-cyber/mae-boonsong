@@ -1,20 +1,46 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
-
-/**
- * GET /api/profile — the signed-in customer's own profile + purchase history.
- * TODO(auth): resolve the customer from the real session once auth lands —
- * until then the demo session is customer c-201 (ธนกร มั่นคงศิริ).
- */
-const SESSION_CUSTOMER_ID = "c-201";
+import type { LoginProvider } from "@/app/admin/_data";
+import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
-  const s = store();
-  const user = s.customers.find((c) => c.id === SESSION_CUSTOMER_ID);
-  if (!user) {
+  const supabase = await createClient();
+  const { data: claimsData, error: authError } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+
+  if (authError || !userId) {
     return NextResponse.json({ error: "not signed in" }, { status: 401 });
   }
-  const orders = s.orders.filter((o) => o.customer === user.name);
-  return NextResponse.json({ user, orders });
+
+  const profile = await prisma.profile.findUnique({
+    where: { id: userId },
+    select: { id: true, displayName: true, createdAt: true },
+  });
+  if (!profile) return NextResponse.json({ error: "profile not found" }, { status: 404 });
+
+  const claims = claimsData.claims;
+  const providerName = String(claims.app_metadata?.provider ?? "email");
+  const provider: LoginProvider =
+    providerName === "google" || providerName === "facebook"
+      ? providerName
+      : "email";
+
+  return NextResponse.json({
+    user: {
+      id: profile.id,
+      name: profile.displayName || String(claims.email ?? ""),
+      email: String(claims.email ?? ""),
+      orders: 0,
+      spent: 0,
+      subscriber: false,
+      joined: profile.createdAt.toISOString().slice(0, 10),
+      provider,
+      lastLogin: "",
+      lastDevice: "",
+    },
+    // Order migration is the next backend slice; never leak the old demo user's
+    // purchases into a newly authenticated account.
+    orders: [],
+  });
 }

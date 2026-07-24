@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOGIN_PROVIDER, type LoginProvider } from "../admin/_data";
+import { createClient } from "@/lib/supabase/client";
 
 const SOCIAL: LoginProvider[] = ["google", "facebook", "line"];
 
@@ -18,11 +19,46 @@ export default function SignUpPage() {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
-  // TODO(auth): call the real signup endpoint — demo just enters the mock session.
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/profile");
+    setSubmitting(true);
+    setError(null);
+    setMessage(null);
+    const { data, error: authError } = await createClient().auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: name },
+        emailRedirectTo: `${window.location.origin}/profile`,
+      },
+    });
+    setSubmitting(false);
+    if (authError) {
+      setError(authError.message);
+      return;
+    }
+    if (!data.session) {
+      setMessage("สมัครสำเร็จ กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ");
+      return;
+    }
+    router.replace("/profile");
+    router.refresh();
+  };
+
+  const signUpSocial = async (provider: LoginProvider) => {
+    if (provider === "line" || provider === "email") {
+      setError("LINE Login ต้องตั้งค่า Custom OAuth provider เพิ่มใน Supabase");
+      return;
+    }
+    const { error: authError } = await createClient().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/profile` },
+    });
+    if (authError) setError(authError.message);
   };
 
   return (
@@ -47,7 +83,7 @@ export default function SignUpPage() {
               <button
                 key={p}
                 type="button"
-                onClick={() => router.push("/profile")}
+                onClick={() => void signUpSocial(p)}
                 title={`สมัครด้วย ${LOGIN_PROVIDER[p].th}`}
                 className="btn-tactile flex items-center justify-center rounded-md border border-carbon/15 bg-bone py-2.5 transition-colors hover:border-rust/40"
               >
@@ -100,7 +136,9 @@ export default function SignUpPage() {
                 placeholder="อย่างน้อย 8 ตัวอักษร"
               />
             </div>
-            <Button type="submit" className="btn-tactile w-full">
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            {message && <p className="text-sm text-rust">{message}</p>}
+            <Button type="submit" className="btn-tactile w-full" disabled={submitting}>
               สมัครสมาชิก
             </Button>
           </form>

@@ -1,0 +1,9 @@
+project_id = "petto"
+
+[db.migrations]
+schema_paths = ["./schemas/*.sql"]
+
+[auth]
+site_url = "http://localhost:4242"
+additional_redirect_urls = ["http://localhost:4242/**"]
+

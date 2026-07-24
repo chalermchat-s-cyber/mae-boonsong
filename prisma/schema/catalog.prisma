@@ -1,0 +1,12 @@
+model Product {
+  id         String          @id
+  data       Json
+  active     Boolean         @default(true)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orderItems OrderItem[]
+  movements  StockMovement[]
+
+  @@index([active])
+  @@map("products")
+}

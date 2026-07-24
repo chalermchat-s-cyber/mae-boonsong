@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Landmark,
-  LogOut,
   PackageCheck,
   Paperclip,
   QrCode,
@@ -20,6 +19,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { SignOutLink } from "@/components/auth/SignOutLink";
 import {
   LOGIN_PROVIDER,
   ORDER_STATUS,
@@ -113,12 +113,7 @@ export default function ProfilePage() {
             <ArrowLeft className="size-4" aria-hidden /> กลับหน้าร้าน
           </Link>
           <span className="display text-lg tracking-tight">PETTO</span>
-          <Link
-            href="/signin"
-            className="inline-flex items-center gap-1.5 text-sm text-stone transition-colors hover:text-rust"
-          >
-            <LogOut className="size-4" aria-hidden /> ออกจากระบบ
-          </Link>
+          <SignOutLink />
         </div>
       </header>
 

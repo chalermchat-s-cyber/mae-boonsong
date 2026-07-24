@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model ProductVariant
+ * 
+ */
+export type ProductVariant = Prisma.ProductVariantModel
+/**
  * Model StockMovement
  * 
  */
@@ -62,6 +67,16 @@ export type Order = Prisma.OrderModel
  */
 export type OrderItem = Prisma.OrderItemModel
 /**
+ * Model OrderStatusHistory
+ * 
+ */
+export type OrderStatusHistory = Prisma.OrderStatusHistoryModel
+/**
+ * Model Payment
+ * 
+ */
+export type Payment = Prisma.PaymentModel
+/**
  * Model Profile
  * 
  */
@@ -71,6 +86,11 @@ export type Profile = Prisma.ProfileModel
  * 
  */
 export type Promotion = Prisma.PromotionModel
+/**
+ * Model PromotionRedemption
+ * 
+ */
+export type PromotionRedemption = Prisma.PromotionRedemptionModel
 /**
  * Model Role
  * 

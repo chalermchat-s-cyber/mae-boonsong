@@ -13,7 +13,9 @@ const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
  * client-controlled and must never be trusted. SVG is deliberately absent:
  * an uploaded SVG served from the app origin is stored XSS.
  */
-function sniffImage(buf: Buffer): { ext: string; mime: string } | null {
+export function sniffImageBytes(
+  buf: Buffer,
+): { ext: string; mime: string } | null {
   if (buf.length < 12) return null;
   // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
@@ -48,7 +50,7 @@ export async function saveImage(
   file: File,
 ): Promise<{ url: string; mime: string } | null> {
   const buf = Buffer.from(await file.arrayBuffer());
-  const kind = sniffImage(buf);
+  const kind = sniffImageBytes(buf);
   if (!kind) return null;
   await mkdir(UPLOAD_DIR, { recursive: true });
   const filename = `${id}.${kind.ext}`;

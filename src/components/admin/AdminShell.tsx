@@ -42,7 +42,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] bg-bone text-carbon">
-      <div className="mx-auto flex max-w-[1500px]">
+      <div className="flex">
         {/* ── sidebar (desktop) ── */}
         <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 flex-col border-r border-carbon/10 bg-paper px-4 py-6 lg:flex">
           <Link href="/admin" className="mb-8 flex items-baseline gap-2 px-2">

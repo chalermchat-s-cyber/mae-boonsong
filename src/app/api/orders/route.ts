@@ -1,41 +1,55 @@
 import { NextResponse } from "next/server";
 
-import { addMovements, store, stockRows } from "@/lib/admin-store";
-import { promoDiscountAmount } from "@/lib/promo";
-import {
-  SUBSCRIPTION_INTERVALS,
-  type SubscriptionInterval,
-} from "@/app/products-data";
-import type { Order, OrderLine } from "@/app/admin/_data";
+import { Prisma } from "@/generated/prisma/client";
+import { orderInclude, presentOrder } from "@/lib/order-presenter";
+import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 
-/** Demo session — must match /api/profile. TODO(auth): real session. */
-const SESSION_CUSTOMER_ID = "c-201";
-
-/** เกณฑ์ค่าส่ง — ต้องตรงกับ CartDrawer (SHIPPING_FREE_OVER) */
 const SHIPPING_FEE = 80;
 const SHIPPING_FREE_OVER = 800;
+const INTERVALS = {
+  "one-time": { weeks: null, discount: 0 },
+  "4w": { weeks: 4, discount: 0.12 },
+  "6w": { weeks: 6, discount: 0.1 },
+  "8w": { weeks: 8, discount: 0.08 },
+} as const;
 
 type CheckoutLine = {
   productId: string;
   variantId: string;
   quantity: number;
-  subscription: SubscriptionInterval;
+  subscription: keyof typeof INTERVALS;
 };
 
-/**
- * POST /api/orders — checkout จริงจากตะกร้า (mock session):
- * server คิดราคาเองทั้งหมดจาก store (ไม่เชื่อราคาที่ client ส่งมา),
- * ตรวจสต๊อกคงเหลือจาก ledger, ใช้โค้ดส่วนลด (ถ้ามี), ตัดสต๊อกเป็น
- * movement "out" ต่อรายการ, แล้วสร้างออเดอร์สถานะ "รอชำระ" พร้อม log
- */
+class CheckoutError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+
+function promotionDiscount(data: unknown, base: number): number {
+  const type =
+    typeof data === "object" && data && "type" in data
+      ? String(data.type)
+      : "";
+  const pct = type.match(/(\d+(?:\.\d+)?)\s*%/);
+  if (pct) return Math.round(base * (Number(pct[1]) / 100));
+  const amount = type.replace(/,/g, "").match(/(?:฿|บาท)\s*(\d+)/);
+  return amount ? Math.min(base, Number(amount[1])) : 0;
+}
+
 export async function POST(req: Request) {
-  const body = await req.json();
-  const s = store();
-  const user = s.customers.find((c) => c.id === SESSION_CUSTOMER_ID);
-  if (!user) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     return NextResponse.json({ error: "not signed in" }, { status: 401 });
   }
 
+  const body = await req.json();
   const delivery = body.delivery ?? {};
   const name = String(delivery.name ?? "").trim();
   const phone = String(delivery.phone ?? "").trim();
@@ -48,117 +62,214 @@ export async function POST(req: Request) {
   }
 
   const rawLines: CheckoutLine[] = Array.isArray(body.lines) ? body.lines : [];
-  if (rawLines.length === 0) {
-    return NextResponse.json({ error: "ตะกร้าว่าง" }, { status: 400 });
+  if (rawLines.length === 0 || rawLines.length > 50) {
+    return NextResponse.json({ error: "invalid cart" }, { status: 400 });
   }
 
-  // ── คิดราคาฝั่ง server + ตรวจสต๊อกจาก ledger ──
-  const balances = new Map(stockRows().map((r) => [r.key, r.stock]));
-  const lines: OrderLine[] = [];
-  const deductions: { key: string; qty: number }[] = [];
-  let subtotal = 0;
-  let subscriptionDiscount = 0;
-  let hasSubscription = false;
-  let items = 0;
-
-  for (const raw of rawLines) {
-    const qty = Math.max(1, Math.floor(Number(raw.quantity) || 1));
-    const product = s.products.find((p) => p.id === raw.productId);
-    const variant = product?.variants.find((v) => v.id === raw.variantId);
-    if (!product || !variant) {
-      return NextResponse.json(
-        { error: "มีสินค้าในตะกร้าที่ไม่มีอยู่แล้ว — รีเฟรชหน้าแล้วลองใหม่" },
-        { status: 409 },
-      );
-    }
-    const key = `${product.id}__${variant.id}`;
-    if ((balances.get(key) ?? 0) < qty) {
-      return NextResponse.json(
-        { error: `"${product.name} ${variant.name}" มีสต๊อกไม่พอ (เหลือ ${balances.get(key) ?? 0})` },
-        { status: 409 },
-      );
-    }
-    const interval = SUBSCRIPTION_INTERVALS.find(
-      (i) => i.id === raw.subscription,
-    );
-    const discountPct = interval?.discount ?? 0;
-    if (discountPct > 0) hasSubscription = true;
-    const unitPrice = Math.round(variant.price * (1 - discountPct));
-
-    subtotal += variant.price * qty;
-    subscriptionDiscount += (variant.price - unitPrice) * qty;
-    items += qty;
-    lines.push({
-      name: `${product.name} ${variant.name}`,
-      qty,
-      image: product.image,
-    });
-    deductions.push({ key, qty });
-  }
-
-  // ── โค้ดส่วนลด ──
-  const code = String(body.promoCode ?? "").trim().toUpperCase();
-  let promoDiscount = 0;
-  let promoCode: string | null = null;
-  if (code) {
-    const promo = s.promos.find((p) => p.code === code && p.active);
-    if (!promo) {
-      return NextResponse.json(
-        { error: `โค้ด "${code}" ใช้ไม่ได้หรือหมดอายุแล้ว` },
-        { status: 422 },
-      );
-    }
-    promoDiscount = promoDiscountAmount(promo, subtotal - subscriptionDiscount);
-    promoCode = promo.code;
-    promo.used += 1;
-  }
-
-  const discount = subscriptionDiscount + promoDiscount;
-  const afterDiscount = subtotal - discount;
-  const shipping = afterDiscount >= SHIPPING_FREE_OVER ? 0 : SHIPPING_FEE;
-  const total = afterDiscount + shipping;
-
-  // ── สร้างออเดอร์ + ตัดสต๊อกผ่าน ledger ──
-  const maxNo = s.orders.reduce((m, o) => {
-    const n = Number(o.id.replace(/^PT-/, ""));
-    return Number.isFinite(n) ? Math.max(m, n) : m;
-  }, 10000);
-  const id = `PT-${maxNo + 1}`;
-  const now = new Date();
-
-  for (const d of deductions) {
-    addMovements([d.key], "out", d.qty, `ออเดอร์ ${id}`, "ระบบ");
-  }
-
-  const order: Order = {
-    id,
-    customer: user.name,
-    date: now.toISOString().slice(0, 10),
-    items,
-    subtotal,
-    discount,
-    promoCode,
-    shipping,
-    total,
-    status: "pending",
-    subscription: hasSubscription,
-    lines,
-    payment: { method: null, slipUrl: null },
-    statusLog: [
-      {
-        status: "pending",
-        at: now.toISOString(),
-        by: user.name,
-        note: `สั่งซื้อผ่านหน้าเว็บ${promoCode ? ` · ใช้โค้ด ${promoCode}` : ""}`,
-      },
-    ],
-    delivery: {
-      name,
-      phone,
-      address,
-      note: String(delivery.note ?? "").trim() || undefined,
+  await prisma.profile.upsert({
+    where: { id: userId },
+    update: {},
+    create: {
+      id: userId,
+      displayName:
+        String(claimsData.claims.user_metadata?.display_name ?? "").trim() ||
+        String(claimsData.claims.email ?? ""),
     },
-  };
-  s.orders.unshift(order);
-  return NextResponse.json(order, { status: 201 });
+  });
+
+  try {
+    const order = await prisma.$transaction(
+      async (tx) => {
+        let subtotal = 0;
+        let subscriptionDiscount = 0;
+        let subscription = false;
+        const items: {
+          productId: string;
+          variantId: string;
+          name: string;
+          image: string;
+          quantity: number;
+          unitPrice: number;
+          originalUnitPrice: number;
+          subscriptionInterval: number | null;
+          snapshot: Prisma.InputJsonValue;
+        }[] = [];
+
+        for (const raw of rawLines) {
+          const quantity = Math.floor(Number(raw.quantity));
+          const interval = INTERVALS[raw.subscription] ?? INTERVALS["one-time"];
+          if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+            throw new CheckoutError("invalid quantity");
+          }
+          const variant = await tx.productVariant.findUnique({
+            where: {
+              productId_externalId: {
+                productId: String(raw.productId),
+                externalId: String(raw.variantId),
+              },
+            },
+            include: { product: true },
+          });
+          if (!variant?.active || !variant.product.active) {
+            throw new CheckoutError("มีสินค้าในตะกร้าที่ไม่พร้อมขาย", 409);
+          }
+
+          const reserved = await tx.productVariant.updateMany({
+            where: {
+              id: variant.id,
+              active: true,
+              stockOnHand: { gte: quantity },
+            },
+            data: { stockOnHand: { decrement: quantity } },
+          });
+          if (reserved.count !== 1) {
+            throw new CheckoutError(
+              `"${variant.name}" มีสต็อกไม่เพียงพอ`,
+              409,
+            );
+          }
+
+          const productData = variant.product.data as {
+            name?: string;
+            image?: string;
+          };
+          const unitPrice = Math.round(variant.price * (1 - interval.discount));
+          subtotal += variant.price * quantity;
+          subscriptionDiscount +=
+            (variant.price - unitPrice) * quantity;
+          subscription ||= interval.weeks !== null;
+          items.push({
+            productId: variant.productId,
+            variantId: variant.id,
+            name: `${productData.name ?? variant.productId} ${variant.name}`,
+            image: productData.image ?? "",
+            quantity,
+            unitPrice,
+            originalUnitPrice: variant.price,
+            subscriptionInterval: interval.weeks,
+            snapshot: {
+              product: productData,
+              variant: {
+                externalId: variant.externalId,
+                name: variant.name,
+                detail: variant.detail,
+              },
+            },
+          });
+        }
+
+        const code = String(body.promoCode ?? "").trim().toUpperCase();
+        let promoDiscount = 0;
+        let promotion:
+          | Awaited<ReturnType<typeof tx.promotion.findUnique>>
+          | null = null;
+        if (code) {
+          promotion = await tx.promotion.findUnique({ where: { code } });
+          const now = new Date();
+          if (
+            !promotion?.active ||
+            (promotion.startsAt && promotion.startsAt > now) ||
+            (promotion.endsAt && promotion.endsAt < now) ||
+            (promotion.usageLimit !== null &&
+              promotion.usageCount >= promotion.usageLimit)
+          ) {
+            throw new CheckoutError(`โค้ด "${code}" ใช้งานไม่ได้`, 422);
+          }
+          promoDiscount = promotionDiscount(
+            promotion.data,
+            subtotal - subscriptionDiscount,
+          );
+        }
+
+        const discount = subscriptionDiscount + promoDiscount;
+        const afterDiscount = subtotal - discount;
+        const shipping =
+          afterDiscount >= SHIPPING_FREE_OVER ? 0 : SHIPPING_FEE;
+        const total = afterDiscount + shipping;
+        const orderNumber = `PT-${new Date()
+          .toISOString()
+          .slice(2, 10)
+          .replaceAll("-", "")}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+
+        const created = await tx.order.create({
+          data: {
+            orderNumber,
+            customerId: userId,
+            subtotal,
+            discount,
+            promoCode: promotion?.code ?? null,
+            shipping,
+            total,
+            subscription,
+            delivery: {
+              name,
+              phone,
+              address,
+              note: String(delivery.note ?? "").trim() || null,
+            },
+            items: { create: items },
+            statusHistory: {
+              create: {
+                status: "PENDING",
+                actorId: userId,
+                actorName: name,
+                note: promotion
+                  ? `สร้างคำสั่งซื้อ · ใช้โค้ด ${promotion.code}`
+                  : "สร้างคำสั่งซื้อ",
+              },
+            },
+          },
+        });
+
+        await tx.stockMovement.createMany({
+          data: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: -item.quantity,
+            movementType: "out",
+            note: `Order ${orderNumber}`,
+            createdBy: userId,
+          })),
+        });
+
+        if (promotion) {
+          await tx.promotion.update({
+            where: { code: promotion.code },
+            data: { usageCount: { increment: 1 } },
+          });
+          await tx.promotionRedemption.create({
+            data: {
+              promotionCode: promotion.code,
+              orderId: created.id,
+              customerId: userId,
+              discountAmount: promoDiscount,
+            },
+          });
+        }
+
+        return tx.order.findUniqueOrThrow({
+          where: { id: created.id },
+          include: orderInclude,
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        maxWait: 5_000,
+        timeout: 10_000,
+      },
+    );
+    return NextResponse.json(presentOrder(order), { status: 201 });
+  } catch (error) {
+    if (error instanceof CheckoutError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      return NextResponse.json(
+        { error: "มีการสั่งซื้อพร้อมกัน กรุณาลองใหม่" },
+        { status: 409 },
+      );
+    }
+    console.error("checkout failed", error);
+    return NextResponse.json({ error: "checkout failed" }, { status: 500 });
+  }
 }

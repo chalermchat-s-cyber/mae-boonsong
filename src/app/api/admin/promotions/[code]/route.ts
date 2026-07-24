@@ -1,28 +1,70 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { parseUsageLimit, presentPromotion } from "@/lib/commerce-settings";
+import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ code: string }> };
 
-/** PATCH /api/admin/promotions/:code — update type/scope/limit/active. */
-export async function PATCH(req: Request, { params }: Params) {
-  const { code } = await params;
-  const body = await req.json();
-  const promo = store().promos.find((p) => p.code === code);
-  if (!promo) {
-    return NextResponse.json({ error: "not found" }, { status: 404 });
+function authError(error: unknown) {
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
   }
-  if (typeof body.type === "string" && body.type.trim()) promo.type = body.type.trim();
-  if (typeof body.scope === "string" && body.scope.trim()) promo.scope = body.scope.trim();
-  if (typeof body.limit === "string" && body.limit.trim()) promo.limit = body.limit.trim();
-  if (body.active !== undefined) promo.active = Boolean(body.active);
-  return NextResponse.json(promo);
+  throw error;
 }
 
-/** DELETE /api/admin/promotions/:code */
+export async function PATCH(req: Request, { params }: Params) {
+  try {
+    await requirePermission("promotion.manage");
+    const { code } = await params;
+    const body = await req.json();
+    const existing = await prisma.promotion.findUnique({
+      where: { code: code.toUpperCase() },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    const oldData =
+      existing.data && typeof existing.data === "object"
+        ? (existing.data as Record<string, unknown>)
+        : {};
+    const data = {
+      ...oldData,
+      ...(typeof body.type === "string" && body.type.trim()
+        ? { type: body.type.trim() }
+        : {}),
+      ...(typeof body.scope === "string" && body.scope.trim()
+        ? { scope: body.scope.trim() }
+        : {}),
+      ...(typeof body.limit === "string" && body.limit.trim()
+        ? { limit: body.limit.trim() }
+        : {}),
+    };
+    const promotion = await prisma.promotion.update({
+      where: { code: existing.code },
+      data: {
+        data,
+        ...(body.limit !== undefined
+          ? { usageLimit: parseUsageLimit(body.limit) }
+          : {}),
+        ...(body.active !== undefined ? { active: Boolean(body.active) } : {}),
+      },
+    });
+    return NextResponse.json(presentPromotion(promotion));
+  } catch (error) {
+    return authError(error);
+  }
+}
+
 export async function DELETE(_req: Request, { params }: Params) {
-  const { code } = await params;
-  const s = store();
-  s.promos = s.promos.filter((p) => p.code !== code);
-  return NextResponse.json({ ok: true });
+  try {
+    await requirePermission("promotion.manage");
+    const { code } = await params;
+    await prisma.promotion.deleteMany({
+      where: { code: code.toUpperCase() },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return authError(error);
+  }
 }

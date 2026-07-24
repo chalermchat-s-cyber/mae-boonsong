@@ -1,75 +1,121 @@
 import { NextResponse } from "next/server";
 
-import { newId, store } from "@/lib/admin-store";
-import { saveImage } from "@/lib/media-storage";
-import type { OrderPaymentMethod } from "@/app/admin/_data";
+import { orderInclude, presentOrder } from "@/lib/order-presenter";
+import { sniffImageBytes } from "@/lib/media-storage";
+import { prisma } from "@/lib/prisma";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ id: string }> };
+const BUCKET = "payment-slips";
+const MAX_SLIP_SIZE = 5 * 1024 * 1024;
 
-/** Demo session — must match /api/profile. TODO(auth): real session. */
-const SESSION_CUSTOMER_ID = "c-201";
-
-/**
- * POST /api/profile/orders/:id/pay — the customer submits their payment:
- * multipart form with `method` ("bank" | "promptpay") and `slip` (image).
- * The slip lands in the media library, the order records method + slip URL and
- * appends a statusLog entry. Status stays "pending" until an admin verifies the
- * slip and approves (→ "paid") from the back office.
- */
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
-  const s = store();
-  const user = s.customers.find((c) => c.id === SESSION_CUSTOMER_ID);
-  const order = s.orders.find((o) => o.id === id);
-  if (!user || !order || order.customer !== user.name) {
-    return NextResponse.json({ error: "not found" }, { status: 404 });
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
+    return NextResponse.json({ error: "not signed in" }, { status: 401 });
   }
-  if (order.status !== "pending") {
+
+  const order = await prisma.order.findFirst({
+    where: { orderNumber: id, customerId: userId },
+    include: { payments: { where: { status: "SUBMITTED" } } },
+  });
+  if (!order) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (order.status !== "PENDING") {
     return NextResponse.json(
       { error: "order is not awaiting payment" },
       { status: 409 },
     );
   }
+  if (order.payments.length > 0) {
+    return NextResponse.json(
+      { error: "payment is already awaiting review" },
+      { status: 409 },
+    );
+  }
 
   const form = await req.formData();
-  const method = form.get("method") as OrderPaymentMethod;
-  if (method !== "bank" && method !== "promptpay") {
+  const rawMethod = String(form.get("method") ?? "");
+  const method =
+    rawMethod === "bank"
+      ? "BANK"
+      : rawMethod === "promptpay"
+        ? "PROMPTPAY"
+        : null;
+  if (!method) {
     return NextResponse.json({ error: "invalid method" }, { status: 400 });
   }
   const slip = form.get("slip");
   if (!(slip instanceof File) || slip.size === 0) {
     return NextResponse.json({ error: "slip image is required" }, { status: 400 });
   }
+  if (slip.size > MAX_SLIP_SIZE) {
+    return NextResponse.json({ error: "slip must not exceed 5 MB" }, { status: 413 });
+  }
 
-  const mediaId = newId("md");
-  // Magic-byte validation inside saveImage — slip.type is client-controlled.
-  const saved = await saveImage(mediaId, slip);
-  if (!saved) {
+  const bytes = Buffer.from(await slip.arrayBuffer());
+  const kind = sniffImageBytes(bytes);
+  if (!kind) {
     return NextResponse.json(
       { error: "images only (png / jpeg / webp / gif)" },
       { status: 415 },
     );
   }
-  const url = saved.url;
-  // The slip is evidence — keep it in the media library too.
-  s.media.unshift({
-    id: mediaId,
-    name: `สลิป ${order.id} — ${slip.name}`,
-    url,
-    type: saved.mime,
-    size: slip.size,
-    source: "upload",
-    by: user.name,
-    uploadedAt: new Date().toISOString().slice(0, 10),
-  });
 
-  order.payment = { method, slipUrl: url };
-  order.statusLog.push({
-    status: "pending",
-    at: new Date().toISOString(),
-    by: user.name,
-    note: `ลูกค้าแนบสลิป (${method === "promptpay" ? "PromptPay" : "โอนธนาคาร"}) — รอร้านตรวจสอบ`,
-  });
+  const admin = createAdminClient();
+  const { error: bucketError } = await admin.storage.getBucket(BUCKET);
+  if (bucketError) {
+    const { error } = await admin.storage.createBucket(BUCKET, {
+      public: false,
+      fileSizeLimit: MAX_SLIP_SIZE,
+      allowedMimeTypes: ["image/png", "image/jpeg", "image/webp", "image/gif"],
+    });
+    if (error && !error.message.toLowerCase().includes("already")) {
+      return NextResponse.json({ error: "storage unavailable" }, { status: 503 });
+    }
+  }
 
-  return NextResponse.json(order);
+  const path = `${userId}/${order.orderNumber}/${crypto.randomUUID()}.${kind.ext}`;
+  const { error: uploadError } = await admin.storage
+    .from(BUCKET)
+    .upload(path, bytes, { contentType: kind.mime, upsert: false });
+  if (uploadError) {
+    console.error("payment slip upload failed", uploadError);
+    return NextResponse.json({ error: "upload failed" }, { status: 502 });
+  }
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.payment.create({
+        data: {
+          orderId: order.id,
+          method,
+          amount: order.total,
+          slipPath: path,
+          originalName: slip.name.slice(0, 255),
+          mimeType: kind.mime,
+        },
+      });
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          status: "PENDING",
+          actorId: userId,
+          actorName: String(claimsData.claims.email ?? "Customer"),
+          note: `แนบสลิป ${rawMethod} · รอตรวจสอบ`,
+        },
+      });
+      return tx.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: orderInclude,
+      });
+    });
+    return NextResponse.json(presentOrder(updated));
+  } catch (error) {
+    await admin.storage.from(BUCKET).remove([path]);
+    throw error;
+  }
 }

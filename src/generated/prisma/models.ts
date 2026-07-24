@@ -9,11 +9,15 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Product'
+export type * from './models/ProductVariant'
 export type * from './models/StockMovement'
 export type * from './models/Order'
 export type * from './models/OrderItem'
+export type * from './models/OrderStatusHistory'
+export type * from './models/Payment'
 export type * from './models/Profile'
 export type * from './models/Promotion'
+export type * from './models/PromotionRedemption'
 export type * from './models/Role'
 export type * from './models/Permission'
 export type * from './models/UserRole'

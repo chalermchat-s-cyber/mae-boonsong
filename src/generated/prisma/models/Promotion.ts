@@ -20,13 +20,29 @@ export type PromotionModel = runtime.Types.Result.DefaultSelection<Prisma.$Promo
 
 export type AggregatePromotion = {
   _count: PromotionCountAggregateOutputType | null
+  _avg: PromotionAvgAggregateOutputType | null
+  _sum: PromotionSumAggregateOutputType | null
   _min: PromotionMinAggregateOutputType | null
   _max: PromotionMaxAggregateOutputType | null
+}
+
+export type PromotionAvgAggregateOutputType = {
+  usageLimit: number | null
+  usageCount: number | null
+}
+
+export type PromotionSumAggregateOutputType = {
+  usageLimit: number | null
+  usageCount: number | null
 }
 
 export type PromotionMinAggregateOutputType = {
   code: string | null
   active: boolean | null
+  usageLimit: number | null
+  usageCount: number | null
+  startsAt: Date | null
+  endsAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -34,6 +50,10 @@ export type PromotionMinAggregateOutputType = {
 export type PromotionMaxAggregateOutputType = {
   code: string | null
   active: boolean | null
+  usageLimit: number | null
+  usageCount: number | null
+  startsAt: Date | null
+  endsAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,15 +62,33 @@ export type PromotionCountAggregateOutputType = {
   code: number
   data: number
   active: number
+  usageLimit: number
+  usageCount: number
+  startsAt: number
+  endsAt: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
 
+export type PromotionAvgAggregateInputType = {
+  usageLimit?: true
+  usageCount?: true
+}
+
+export type PromotionSumAggregateInputType = {
+  usageLimit?: true
+  usageCount?: true
+}
+
 export type PromotionMinAggregateInputType = {
   code?: true
   active?: true
+  usageLimit?: true
+  usageCount?: true
+  startsAt?: true
+  endsAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -58,6 +96,10 @@ export type PromotionMinAggregateInputType = {
 export type PromotionMaxAggregateInputType = {
   code?: true
   active?: true
+  usageLimit?: true
+  usageCount?: true
+  startsAt?: true
+  endsAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -66,6 +108,10 @@ export type PromotionCountAggregateInputType = {
   code?: true
   data?: true
   active?: true
+  usageLimit?: true
+  usageCount?: true
+  startsAt?: true
+  endsAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -109,6 +155,18 @@ export type PromotionAggregateArgs<ExtArgs extends runtime.Types.Extensions.Inte
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: PromotionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: PromotionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: PromotionMinAggregateInputType
@@ -139,6 +197,8 @@ export type PromotionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   _count?: PromotionCountAggregateInputType | true
+  _avg?: PromotionAvgAggregateInputType
+  _sum?: PromotionSumAggregateInputType
   _min?: PromotionMinAggregateInputType
   _max?: PromotionMaxAggregateInputType
 }
@@ -147,9 +207,15 @@ export type PromotionGroupByOutputType = {
   code: string
   data: runtime.JsonValue
   active: boolean
+  usageLimit: number | null
+  usageCount: number
+  startsAt: Date | null
+  endsAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: PromotionCountAggregateOutputType | null
+  _avg: PromotionAvgAggregateOutputType | null
+  _sum: PromotionSumAggregateOutputType | null
   _min: PromotionMinAggregateOutputType | null
   _max: PromotionMaxAggregateOutputType | null
 }
@@ -176,16 +242,26 @@ export type PromotionWhereInput = {
   code?: Prisma.StringFilter<"Promotion"> | string
   data?: Prisma.JsonFilter<"Promotion">
   active?: Prisma.BoolFilter<"Promotion"> | boolean
+  usageLimit?: Prisma.IntNullableFilter<"Promotion"> | number | null
+  usageCount?: Prisma.IntFilter<"Promotion"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"Promotion"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableFilter<"Promotion"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Promotion"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Promotion"> | Date | string
+  redemptions?: Prisma.PromotionRedemptionListRelationFilter
 }
 
 export type PromotionOrderByWithRelationInput = {
   code?: Prisma.SortOrder
   data?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  usageLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  redemptions?: Prisma.PromotionRedemptionOrderByRelationAggregateInput
 }
 
 export type PromotionWhereUniqueInput = Prisma.AtLeast<{
@@ -195,19 +271,30 @@ export type PromotionWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PromotionWhereInput | Prisma.PromotionWhereInput[]
   data?: Prisma.JsonFilter<"Promotion">
   active?: Prisma.BoolFilter<"Promotion"> | boolean
+  usageLimit?: Prisma.IntNullableFilter<"Promotion"> | number | null
+  usageCount?: Prisma.IntFilter<"Promotion"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"Promotion"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableFilter<"Promotion"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Promotion"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Promotion"> | Date | string
+  redemptions?: Prisma.PromotionRedemptionListRelationFilter
 }, "code">
 
 export type PromotionOrderByWithAggregationInput = {
   code?: Prisma.SortOrder
   data?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  usageLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PromotionCountOrderByAggregateInput
+  _avg?: Prisma.PromotionAvgOrderByAggregateInput
   _max?: Prisma.PromotionMaxOrderByAggregateInput
   _min?: Prisma.PromotionMinOrderByAggregateInput
+  _sum?: Prisma.PromotionSumOrderByAggregateInput
 }
 
 export type PromotionScalarWhereWithAggregatesInput = {
@@ -217,6 +304,10 @@ export type PromotionScalarWhereWithAggregatesInput = {
   code?: Prisma.StringWithAggregatesFilter<"Promotion"> | string
   data?: Prisma.JsonWithAggregatesFilter<"Promotion">
   active?: Prisma.BoolWithAggregatesFilter<"Promotion"> | boolean
+  usageLimit?: Prisma.IntNullableWithAggregatesFilter<"Promotion"> | number | null
+  usageCount?: Prisma.IntWithAggregatesFilter<"Promotion"> | number
+  startsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Promotion"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Promotion"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Promotion"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Promotion"> | Date | string
 }
@@ -225,38 +316,62 @@ export type PromotionCreateInput = {
   code: string
   data: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: boolean
+  usageLimit?: number | null
+  usageCount?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  redemptions?: Prisma.PromotionRedemptionCreateNestedManyWithoutPromotionInput
 }
 
 export type PromotionUncheckedCreateInput = {
   code: string
   data: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: boolean
+  usageLimit?: number | null
+  usageCount?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  redemptions?: Prisma.PromotionRedemptionUncheckedCreateNestedManyWithoutPromotionInput
 }
 
 export type PromotionUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  redemptions?: Prisma.PromotionRedemptionUpdateManyWithoutPromotionNestedInput
 }
 
 export type PromotionUncheckedUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  redemptions?: Prisma.PromotionRedemptionUncheckedUpdateManyWithoutPromotionNestedInput
 }
 
 export type PromotionCreateManyInput = {
   code: string
   data: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: boolean
+  usageLimit?: number | null
+  usageCount?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -265,6 +380,10 @@ export type PromotionUpdateManyMutationInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -273,6 +392,10 @@ export type PromotionUncheckedUpdateManyInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -281,13 +404,26 @@ export type PromotionCountOrderByAggregateInput = {
   code?: Prisma.SortOrder
   data?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  usageLimit?: Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type PromotionAvgOrderByAggregateInput = {
+  usageLimit?: Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
 }
 
 export type PromotionMaxOrderByAggregateInput = {
   code?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  usageLimit?: Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -295,24 +431,155 @@ export type PromotionMaxOrderByAggregateInput = {
 export type PromotionMinOrderByAggregateInput = {
   code?: Prisma.SortOrder
   active?: Prisma.SortOrder
+  usageLimit?: Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
+export type PromotionSumOrderByAggregateInput = {
+  usageLimit?: Prisma.SortOrder
+  usageCount?: Prisma.SortOrder
+}
+
+export type PromotionScalarRelationFilter = {
+  is?: Prisma.PromotionWhereInput
+  isNot?: Prisma.PromotionWhereInput
+}
+
+export type PromotionCreateNestedOneWithoutRedemptionsInput = {
+  create?: Prisma.XOR<Prisma.PromotionCreateWithoutRedemptionsInput, Prisma.PromotionUncheckedCreateWithoutRedemptionsInput>
+  connectOrCreate?: Prisma.PromotionCreateOrConnectWithoutRedemptionsInput
+  connect?: Prisma.PromotionWhereUniqueInput
+}
+
+export type PromotionUpdateOneRequiredWithoutRedemptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.PromotionCreateWithoutRedemptionsInput, Prisma.PromotionUncheckedCreateWithoutRedemptionsInput>
+  connectOrCreate?: Prisma.PromotionCreateOrConnectWithoutRedemptionsInput
+  upsert?: Prisma.PromotionUpsertWithoutRedemptionsInput
+  connect?: Prisma.PromotionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PromotionUpdateToOneWithWhereWithoutRedemptionsInput, Prisma.PromotionUpdateWithoutRedemptionsInput>, Prisma.PromotionUncheckedUpdateWithoutRedemptionsInput>
+}
+
+export type PromotionCreateWithoutRedemptionsInput = {
+  code: string
+  data: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  active?: boolean
+  usageLimit?: number | null
+  usageCount?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type PromotionUncheckedCreateWithoutRedemptionsInput = {
+  code: string
+  data: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  active?: boolean
+  usageLimit?: number | null
+  usageCount?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type PromotionCreateOrConnectWithoutRedemptionsInput = {
+  where: Prisma.PromotionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PromotionCreateWithoutRedemptionsInput, Prisma.PromotionUncheckedCreateWithoutRedemptionsInput>
+}
+
+export type PromotionUpsertWithoutRedemptionsInput = {
+  update: Prisma.XOR<Prisma.PromotionUpdateWithoutRedemptionsInput, Prisma.PromotionUncheckedUpdateWithoutRedemptionsInput>
+  create: Prisma.XOR<Prisma.PromotionCreateWithoutRedemptionsInput, Prisma.PromotionUncheckedCreateWithoutRedemptionsInput>
+  where?: Prisma.PromotionWhereInput
+}
+
+export type PromotionUpdateToOneWithWhereWithoutRedemptionsInput = {
+  where?: Prisma.PromotionWhereInput
+  data: Prisma.XOR<Prisma.PromotionUpdateWithoutRedemptionsInput, Prisma.PromotionUncheckedUpdateWithoutRedemptionsInput>
+}
+
+export type PromotionUpdateWithoutRedemptionsInput = {
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type PromotionUncheckedUpdateWithoutRedemptionsInput = {
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  usageLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  usageCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type PromotionCountOutputType
+ */
+
+export type PromotionCountOutputType = {
+  redemptions: number
+}
+
+export type PromotionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  redemptions?: boolean | PromotionCountOutputTypeCountRedemptionsArgs
+}
+
+/**
+ * PromotionCountOutputType without action
+ */
+export type PromotionCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PromotionCountOutputType
+   */
+  select?: Prisma.PromotionCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * PromotionCountOutputType without action
+ */
+export type PromotionCountOutputTypeCountRedemptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PromotionRedemptionWhereInput
+}
 
 
 export type PromotionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   code?: boolean
   data?: boolean
   active?: boolean
+  usageLimit?: boolean
+  usageCount?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  redemptions?: boolean | Prisma.Promotion$redemptionsArgs<ExtArgs>
+  _count?: boolean | Prisma.PromotionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["promotion"]>
 
 export type PromotionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   code?: boolean
   data?: boolean
   active?: boolean
+  usageLimit?: boolean
+  usageCount?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["promotion"]>
@@ -321,6 +588,10 @@ export type PromotionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   code?: boolean
   data?: boolean
   active?: boolean
+  usageLimit?: boolean
+  usageCount?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["promotion"]>
@@ -329,19 +600,35 @@ export type PromotionSelectScalar = {
   code?: boolean
   data?: boolean
   active?: boolean
+  usageLimit?: boolean
+  usageCount?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PromotionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"code" | "data" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["promotion"]>
+export type PromotionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"code" | "data" | "active" | "usageLimit" | "usageCount" | "startsAt" | "endsAt" | "createdAt" | "updatedAt", ExtArgs["result"]["promotion"]>
+export type PromotionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  redemptions?: boolean | Prisma.Promotion$redemptionsArgs<ExtArgs>
+  _count?: boolean | Prisma.PromotionCountOutputTypeDefaultArgs<ExtArgs>
+}
+export type PromotionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type PromotionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $PromotionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Promotion"
-  objects: {}
+  objects: {
+    redemptions: Prisma.$PromotionRedemptionPayload<ExtArgs>[]
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     code: string
     data: runtime.JsonValue
     active: boolean
+    usageLimit: number | null
+    usageCount: number
+    startsAt: Date | null
+    endsAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["promotion"]>
@@ -738,6 +1025,7 @@ readonly fields: PromotionFieldRefs;
  */
 export interface Prisma__PromotionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  redemptions<T extends Prisma.Promotion$redemptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Promotion$redemptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PromotionRedemptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -770,6 +1058,10 @@ export interface PromotionFieldRefs {
   readonly code: Prisma.FieldRef<"Promotion", 'String'>
   readonly data: Prisma.FieldRef<"Promotion", 'Json'>
   readonly active: Prisma.FieldRef<"Promotion", 'Boolean'>
+  readonly usageLimit: Prisma.FieldRef<"Promotion", 'Int'>
+  readonly usageCount: Prisma.FieldRef<"Promotion", 'Int'>
+  readonly startsAt: Prisma.FieldRef<"Promotion", 'DateTime'>
+  readonly endsAt: Prisma.FieldRef<"Promotion", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Promotion", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Promotion", 'DateTime'>
 }
@@ -789,6 +1081,10 @@ export type PromotionFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Int
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * Filter, which Promotion to fetch.
    */
   where: Prisma.PromotionWhereUniqueInput
@@ -807,6 +1103,10 @@ export type PromotionFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensi
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * Filter, which Promotion to fetch.
    */
   where: Prisma.PromotionWhereUniqueInput
@@ -824,6 +1124,10 @@ export type PromotionFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Omit specific fields from the Promotion
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
   /**
    * Filter, which Promotion to fetch.
    */
@@ -873,6 +1177,10 @@ export type PromotionFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensio
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * Filter, which Promotion to fetch.
    */
   where?: Prisma.PromotionWhereInput
@@ -920,6 +1228,10 @@ export type PromotionFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Omit specific fields from the Promotion
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
   /**
    * Filter, which Promotions to fetch.
    */
@@ -969,6 +1281,10 @@ export type PromotionCreateArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * The data needed to create a Promotion.
    */
   data: Prisma.XOR<Prisma.PromotionCreateInput, Prisma.PromotionUncheckedCreateInput>
@@ -1016,6 +1332,10 @@ export type PromotionUpdateArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Omit specific fields from the Promotion
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
   /**
    * The data needed to update a Promotion.
    */
@@ -1083,6 +1403,10 @@ export type PromotionUpsertArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * The filter to search for the Promotion to update in case it exists.
    */
   where: Prisma.PromotionWhereUniqueInput
@@ -1109,6 +1433,10 @@ export type PromotionDeleteArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
+  /**
    * Filter which Promotion to delete.
    */
   where: Prisma.PromotionWhereUniqueInput
@@ -1129,6 +1457,30 @@ export type PromotionDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Int
 }
 
 /**
+ * Promotion.redemptions
+ */
+export type Promotion$redemptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PromotionRedemption
+   */
+  select?: Prisma.PromotionRedemptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PromotionRedemption
+   */
+  omit?: Prisma.PromotionRedemptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionRedemptionInclude<ExtArgs> | null
+  where?: Prisma.PromotionRedemptionWhereInput
+  orderBy?: Prisma.PromotionRedemptionOrderByWithRelationInput | Prisma.PromotionRedemptionOrderByWithRelationInput[]
+  cursor?: Prisma.PromotionRedemptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PromotionRedemptionScalarFieldEnum | Prisma.PromotionRedemptionScalarFieldEnum[]
+}
+
+/**
  * Promotion without action
  */
 export type PromotionDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1140,4 +1492,8 @@ export type PromotionDefaultArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Omit specific fields from the Promotion
    */
   omit?: Prisma.PromotionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PromotionInclude<ExtArgs> | null
 }

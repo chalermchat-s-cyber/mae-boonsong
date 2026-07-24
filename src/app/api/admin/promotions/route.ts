@@ -1,39 +1,66 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
-import type { Promo } from "@/app/admin/_data";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { parseUsageLimit, presentPromotion } from "@/lib/commerce-settings";
+import { prisma } from "@/lib/prisma";
 
-/** GET /api/admin/promotions — list promo codes. */
-export async function GET() {
-  return NextResponse.json(store().promos);
-}
-
-/** POST /api/admin/promotions — create a promo code. */
-export async function POST(req: Request) {
-  const body = await req.json();
-  const s = store();
-  const code =
-    String(body.code ?? "").trim().toUpperCase() || `PETTO${s.promos.length + 1}`;
-  if (s.promos.some((p) => p.code === code)) {
-    return NextResponse.json({ error: "code already exists" }, { status: 409 });
+function authError(error: unknown) {
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
   }
-  const promo: Promo = {
-    code,
-    type: String(body.type ?? "").trim() || "ลด 10%",
-    scope: String(body.scope ?? "").trim() || "ทุกออเดอร์",
-    used: 0,
-    limit: String(body.limit ?? "").trim() || "ไม่จำกัด",
-    active: body.active !== false,
-  };
-  s.promos.unshift(promo);
-  return NextResponse.json(promo, { status: 201 });
+  throw error;
 }
 
-/** DELETE /api/admin/promotions — bulk delete, body: { codes: string[] }. */
+export async function GET() {
+  try {
+    await requirePermission("promotion.read");
+    const promotions = await prisma.promotion.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json(promotions.map(presentPromotion));
+  } catch (error) {
+    return authError(error);
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    await requirePermission("promotion.manage");
+    const body = await req.json();
+    const code = String(body.code ?? "").trim().toUpperCase();
+    if (!code || !/^[A-Z0-9_-]{3,32}$/.test(code)) {
+      return NextResponse.json({ error: "invalid promo code" }, { status: 422 });
+    }
+    if (await prisma.promotion.findUnique({ where: { code } })) {
+      return NextResponse.json({ error: "code already exists" }, { status: 409 });
+    }
+    const type = String(body.type ?? "").trim() || "ลด 10%";
+    const scope = String(body.scope ?? "").trim() || "ทุกออเดอร์";
+    const limit = String(body.limit ?? "").trim() || "ไม่จำกัด";
+    const promotion = await prisma.promotion.create({
+      data: {
+        code,
+        data: { type, scope, limit },
+        usageLimit: parseUsageLimit(body.usageLimit ?? limit),
+        active: body.active !== false,
+      },
+    });
+    return NextResponse.json(presentPromotion(promotion), { status: 201 });
+  } catch (error) {
+    return authError(error);
+  }
+}
+
 export async function DELETE(req: Request) {
-  const { codes } = await req.json();
-  const wanted = new Set<string>(codes ?? []);
-  const s = store();
-  s.promos = s.promos.filter((p) => !wanted.has(p.code));
-  return NextResponse.json({ ok: true });
+  try {
+    await requirePermission("promotion.manage");
+    const { codes } = await req.json();
+    const wanted = Array.isArray(codes)
+      ? codes.map((code) => String(code).toUpperCase())
+      : [];
+    await prisma.promotion.deleteMany({ where: { code: { in: wanted } } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return authError(error);
+  }
 }

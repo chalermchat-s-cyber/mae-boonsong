@@ -1,13 +1,41 @@
 import { NextResponse } from "next/server";
 
-import { stockRows } from "@/lib/admin-store";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { prisma } from "@/lib/prisma";
 
-/**
- * GET /api/admin/stock — SKU-level rows (product × bag size).
- * `stock` is DERIVED from the movement ledger (opening balance + Σ movements);
- * there is deliberately no endpoint that writes the number directly — post to
- * /api/admin/stock/movements instead.
- */
 export async function GET() {
-  return NextResponse.json(stockRows());
+  try {
+    await requirePermission("stock.read");
+    const variants = await prisma.productVariant.findMany({
+      include: { product: true, _count: { select: { movements: true } } },
+      orderBy: [{ productId: "asc" }, { name: "asc" }],
+    });
+    return NextResponse.json(
+      variants.map((variant) => {
+        const data = variant.product.data as {
+          name?: string;
+          nameEn?: string;
+          image?: string;
+          category?: string;
+        };
+        return {
+          key: `${variant.productId}__${variant.externalId}`,
+          productName: data.name ?? variant.productId,
+          productNameEn: data.nameEn ?? "",
+          image: data.image ?? "",
+          category: data.category ?? "",
+          variantName: variant.name,
+          variantDetail: variant.detail ?? undefined,
+          price: variant.price,
+          stock: variant.stockOnHand,
+          movementCount: variant._count.movements,
+        };
+      }),
+    );
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    throw error;
+  }
 }

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
+import { parsePaymentSettings } from "@/lib/commerce-settings";
+import { prisma } from "@/lib/prisma";
 
-/**
- * GET /api/payment-methods — PUBLIC: the manual payment channels the shop has
- * enabled in ตั้งค่า, for the customer-facing checkout/pay dialog. Disabled
- * channels are omitted entirely.
- */
 export async function GET() {
-  const { bankTransfer, promptpay } = store().payment;
+  const setting = await prisma.storeSetting.findUnique({
+    where: { key: "payment_public" },
+  });
+  const { bankTransfer, promptpay } = parsePaymentSettings(setting?.value);
   return NextResponse.json({
     bankTransfer: bankTransfer.enabled
       ? {

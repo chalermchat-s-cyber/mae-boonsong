@@ -238,13 +238,14 @@ export type StockMovementWhereInput = {
   NOT?: Prisma.StockMovementWhereInput | Prisma.StockMovementWhereInput[]
   id?: Prisma.BigIntFilter<"StockMovement"> | bigint | number
   productId?: Prisma.StringFilter<"StockMovement"> | string
-  variantId?: Prisma.StringFilter<"StockMovement"> | string
+  variantId?: Prisma.UuidFilter<"StockMovement"> | string
   quantity?: Prisma.IntFilter<"StockMovement"> | number
   movementType?: Prisma.StringFilter<"StockMovement"> | string
   note?: Prisma.StringFilter<"StockMovement"> | string
   createdBy?: Prisma.UuidNullableFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantScalarRelationFilter, Prisma.ProductVariantWhereInput>
   actor?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
 }
 
@@ -258,6 +259,7 @@ export type StockMovementOrderByWithRelationInput = {
   createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   product?: Prisma.ProductOrderByWithRelationInput
+  variant?: Prisma.ProductVariantOrderByWithRelationInput
   actor?: Prisma.ProfileOrderByWithRelationInput
 }
 
@@ -267,13 +269,14 @@ export type StockMovementWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.StockMovementWhereInput[]
   NOT?: Prisma.StockMovementWhereInput | Prisma.StockMovementWhereInput[]
   productId?: Prisma.StringFilter<"StockMovement"> | string
-  variantId?: Prisma.StringFilter<"StockMovement"> | string
+  variantId?: Prisma.UuidFilter<"StockMovement"> | string
   quantity?: Prisma.IntFilter<"StockMovement"> | number
   movementType?: Prisma.StringFilter<"StockMovement"> | string
   note?: Prisma.StringFilter<"StockMovement"> | string
   createdBy?: Prisma.UuidNullableFilter<"StockMovement"> | string | null
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantScalarRelationFilter, Prisma.ProductVariantWhereInput>
   actor?: Prisma.XOR<Prisma.ProfileNullableScalarRelationFilter, Prisma.ProfileWhereInput> | null
 }, "id">
 
@@ -299,7 +302,7 @@ export type StockMovementScalarWhereWithAggregatesInput = {
   NOT?: Prisma.StockMovementScalarWhereWithAggregatesInput | Prisma.StockMovementScalarWhereWithAggregatesInput[]
   id?: Prisma.BigIntWithAggregatesFilter<"StockMovement"> | bigint | number
   productId?: Prisma.StringWithAggregatesFilter<"StockMovement"> | string
-  variantId?: Prisma.StringWithAggregatesFilter<"StockMovement"> | string
+  variantId?: Prisma.UuidWithAggregatesFilter<"StockMovement"> | string
   quantity?: Prisma.IntWithAggregatesFilter<"StockMovement"> | number
   movementType?: Prisma.StringWithAggregatesFilter<"StockMovement"> | string
   note?: Prisma.StringWithAggregatesFilter<"StockMovement"> | string
@@ -309,12 +312,12 @@ export type StockMovementScalarWhereWithAggregatesInput = {
 
 export type StockMovementCreateInput = {
   id?: bigint | number
-  variantId: string
   quantity: number
   movementType: string
   note?: string
   createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutMovementsInput
+  variant: Prisma.ProductVariantCreateNestedOneWithoutMovementsInput
   actor?: Prisma.ProfileCreateNestedOneWithoutMovementsInput
 }
 
@@ -331,12 +334,12 @@ export type StockMovementUncheckedCreateInput = {
 
 export type StockMovementUpdateInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   movementType?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutMovementsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutMovementsNestedInput
   actor?: Prisma.ProfileUpdateOneWithoutMovementsNestedInput
 }
 
@@ -364,7 +367,6 @@ export type StockMovementCreateManyInput = {
 
 export type StockMovementUpdateManyMutationInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   movementType?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.StringFieldUpdateOperationsInput | string
@@ -477,24 +479,54 @@ export type StockMovementUncheckedUpdateManyWithoutProductNestedInput = {
   deleteMany?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
 }
 
+export type StockMovementCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput> | Prisma.StockMovementCreateWithoutVariantInput[] | Prisma.StockMovementUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutVariantInput | Prisma.StockMovementCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.StockMovementCreateManyVariantInputEnvelope
+  connect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+}
+
+export type StockMovementUncheckedCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput> | Prisma.StockMovementCreateWithoutVariantInput[] | Prisma.StockMovementUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutVariantInput | Prisma.StockMovementCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.StockMovementCreateManyVariantInputEnvelope
+  connect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+}
+
+export type StockMovementUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput> | Prisma.StockMovementCreateWithoutVariantInput[] | Prisma.StockMovementUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutVariantInput | Prisma.StockMovementCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.StockMovementUpsertWithWhereUniqueWithoutVariantInput | Prisma.StockMovementUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.StockMovementCreateManyVariantInputEnvelope
+  set?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  disconnect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  delete?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  connect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  update?: Prisma.StockMovementUpdateWithWhereUniqueWithoutVariantInput | Prisma.StockMovementUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.StockMovementUpdateManyWithWhereWithoutVariantInput | Prisma.StockMovementUpdateManyWithWhereWithoutVariantInput[]
+  deleteMany?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
+}
+
+export type StockMovementUncheckedUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput> | Prisma.StockMovementCreateWithoutVariantInput[] | Prisma.StockMovementUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.StockMovementCreateOrConnectWithoutVariantInput | Prisma.StockMovementCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.StockMovementUpsertWithWhereUniqueWithoutVariantInput | Prisma.StockMovementUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.StockMovementCreateManyVariantInputEnvelope
+  set?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  disconnect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  delete?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  connect?: Prisma.StockMovementWhereUniqueInput | Prisma.StockMovementWhereUniqueInput[]
+  update?: Prisma.StockMovementUpdateWithWhereUniqueWithoutVariantInput | Prisma.StockMovementUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.StockMovementUpdateManyWithWhereWithoutVariantInput | Prisma.StockMovementUpdateManyWithWhereWithoutVariantInput[]
+  deleteMany?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
+}
+
 export type BigIntFieldUpdateOperationsInput = {
   set?: bigint | number
   increment?: bigint | number
   decrement?: bigint | number
   multiply?: bigint | number
   divide?: bigint | number
-}
-
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type StockMovementCreateNestedManyWithoutActorInput = {
@@ -541,11 +573,11 @@ export type StockMovementUncheckedUpdateManyWithoutActorNestedInput = {
 
 export type StockMovementCreateWithoutProductInput = {
   id?: bigint | number
-  variantId: string
   quantity: number
   movementType: string
   note?: string
   createdAt?: Date | string
+  variant: Prisma.ProductVariantCreateNestedOneWithoutMovementsInput
   actor?: Prisma.ProfileCreateNestedOneWithoutMovementsInput
 }
 
@@ -591,7 +623,7 @@ export type StockMovementScalarWhereInput = {
   NOT?: Prisma.StockMovementScalarWhereInput | Prisma.StockMovementScalarWhereInput[]
   id?: Prisma.BigIntFilter<"StockMovement"> | bigint | number
   productId?: Prisma.StringFilter<"StockMovement"> | string
-  variantId?: Prisma.StringFilter<"StockMovement"> | string
+  variantId?: Prisma.UuidFilter<"StockMovement"> | string
   quantity?: Prisma.IntFilter<"StockMovement"> | number
   movementType?: Prisma.StringFilter<"StockMovement"> | string
   note?: Prisma.StringFilter<"StockMovement"> | string
@@ -599,14 +631,60 @@ export type StockMovementScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"StockMovement"> | Date | string
 }
 
-export type StockMovementCreateWithoutActorInput = {
+export type StockMovementCreateWithoutVariantInput = {
   id?: bigint | number
-  variantId: string
   quantity: number
   movementType: string
   note?: string
   createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutMovementsInput
+  actor?: Prisma.ProfileCreateNestedOneWithoutMovementsInput
+}
+
+export type StockMovementUncheckedCreateWithoutVariantInput = {
+  id?: bigint | number
+  productId: string
+  quantity: number
+  movementType: string
+  note?: string
+  createdBy?: string | null
+  createdAt?: Date | string
+}
+
+export type StockMovementCreateOrConnectWithoutVariantInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput>
+}
+
+export type StockMovementCreateManyVariantInputEnvelope = {
+  data: Prisma.StockMovementCreateManyVariantInput | Prisma.StockMovementCreateManyVariantInput[]
+  skipDuplicates?: boolean
+}
+
+export type StockMovementUpsertWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  update: Prisma.XOR<Prisma.StockMovementUpdateWithoutVariantInput, Prisma.StockMovementUncheckedUpdateWithoutVariantInput>
+  create: Prisma.XOR<Prisma.StockMovementCreateWithoutVariantInput, Prisma.StockMovementUncheckedCreateWithoutVariantInput>
+}
+
+export type StockMovementUpdateWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.StockMovementWhereUniqueInput
+  data: Prisma.XOR<Prisma.StockMovementUpdateWithoutVariantInput, Prisma.StockMovementUncheckedUpdateWithoutVariantInput>
+}
+
+export type StockMovementUpdateManyWithWhereWithoutVariantInput = {
+  where: Prisma.StockMovementScalarWhereInput
+  data: Prisma.XOR<Prisma.StockMovementUpdateManyMutationInput, Prisma.StockMovementUncheckedUpdateManyWithoutVariantInput>
+}
+
+export type StockMovementCreateWithoutActorInput = {
+  id?: bigint | number
+  quantity: number
+  movementType: string
+  note?: string
+  createdAt?: Date | string
+  product: Prisma.ProductCreateNestedOneWithoutMovementsInput
+  variant: Prisma.ProductVariantCreateNestedOneWithoutMovementsInput
 }
 
 export type StockMovementUncheckedCreateWithoutActorInput = {
@@ -657,11 +735,11 @@ export type StockMovementCreateManyProductInput = {
 
 export type StockMovementUpdateWithoutProductInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   movementType?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutMovementsNestedInput
   actor?: Prisma.ProfileUpdateOneWithoutMovementsNestedInput
 }
 
@@ -685,6 +763,46 @@ export type StockMovementUncheckedUpdateManyWithoutProductInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type StockMovementCreateManyVariantInput = {
+  id?: bigint | number
+  productId: string
+  quantity: number
+  movementType: string
+  note?: string
+  createdBy?: string | null
+  createdAt?: Date | string
+}
+
+export type StockMovementUpdateWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  movementType?: Prisma.StringFieldUpdateOperationsInput | string
+  note?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  product?: Prisma.ProductUpdateOneRequiredWithoutMovementsNestedInput
+  actor?: Prisma.ProfileUpdateOneWithoutMovementsNestedInput
+}
+
+export type StockMovementUncheckedUpdateWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  movementType?: Prisma.StringFieldUpdateOperationsInput | string
+  note?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type StockMovementUncheckedUpdateManyWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  movementType?: Prisma.StringFieldUpdateOperationsInput | string
+  note?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type StockMovementCreateManyActorInput = {
   id?: bigint | number
   productId: string
@@ -697,12 +815,12 @@ export type StockMovementCreateManyActorInput = {
 
 export type StockMovementUpdateWithoutActorInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   movementType?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutMovementsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutMovementsNestedInput
 }
 
 export type StockMovementUncheckedUpdateWithoutActorInput = {
@@ -737,6 +855,7 @@ export type StockMovementSelect<ExtArgs extends runtime.Types.Extensions.Interna
   createdBy?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }, ExtArgs["result"]["stockMovement"]>
 
@@ -750,6 +869,7 @@ export type StockMovementSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   createdBy?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }, ExtArgs["result"]["stockMovement"]>
 
@@ -763,6 +883,7 @@ export type StockMovementSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   createdBy?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }, ExtArgs["result"]["stockMovement"]>
 
@@ -780,14 +901,17 @@ export type StockMovementSelectScalar = {
 export type StockMovementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "variantId" | "quantity" | "movementType" | "note" | "createdBy" | "createdAt", ExtArgs["result"]["stockMovement"]>
 export type StockMovementInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }
 export type StockMovementIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }
 export type StockMovementIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.StockMovement$actorArgs<ExtArgs>
 }
 
@@ -795,6 +919,7 @@ export type $StockMovementPayload<ExtArgs extends runtime.Types.Extensions.Inter
   name: "StockMovement"
   objects: {
     product: Prisma.$ProductPayload<ExtArgs>
+    variant: Prisma.$ProductVariantPayload<ExtArgs>
     actor: Prisma.$ProfilePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1201,6 +1326,7 @@ readonly fields: StockMovementFieldRefs;
 export interface Prisma__StockMovementClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  variant<T extends Prisma.ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductVariantDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductVariantClient<runtime.Types.Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   actor<T extends Prisma.StockMovement$actorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StockMovement$actorArgs<ExtArgs>>): Prisma.Prisma__ProfileClient<runtime.Types.Result.GetResult<Prisma.$ProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.

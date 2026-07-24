@@ -1,46 +1,55 @@
 import { NextResponse } from "next/server";
 
 import type { LoginProvider } from "@/app/admin/_data";
+import { orderInclude, presentOrder } from "@/lib/order-presenter";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const supabase = await createClient();
-  const { data: claimsData, error: authError } = await supabase.auth.getClaims();
+  const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;
-
-  if (authError || !userId) {
+  if (!userId) {
     return NextResponse.json({ error: "not signed in" }, { status: 401 });
   }
 
   const profile = await prisma.profile.findUnique({
     where: { id: userId },
-    select: { id: true, displayName: true, createdAt: true },
+    include: {
+      orders: {
+        include: orderInclude,
+        orderBy: { createdAt: "desc" },
+      },
+    },
   });
-  if (!profile) return NextResponse.json({ error: "profile not found" }, { status: 404 });
+  if (!profile) {
+    return NextResponse.json({ error: "profile not found" }, { status: 404 });
+  }
 
-  const claims = claimsData.claims;
-  const providerName = String(claims.app_metadata?.provider ?? "email");
+  const providerName = String(
+    claimsData.claims.app_metadata?.provider ?? "email",
+  );
   const provider: LoginProvider =
     providerName === "google" || providerName === "facebook"
       ? providerName
       : "email";
+  const completed = profile.orders.filter((order) =>
+    ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status),
+  );
 
   return NextResponse.json({
     user: {
       id: profile.id,
-      name: profile.displayName || String(claims.email ?? ""),
-      email: String(claims.email ?? ""),
-      orders: 0,
-      spent: 0,
-      subscriber: false,
+      name: profile.displayName || String(claimsData.claims.email ?? ""),
+      email: String(claimsData.claims.email ?? ""),
+      orders: profile.orders.length,
+      spent: completed.reduce((sum, order) => sum + order.total, 0),
+      subscriber: profile.orders.some((order) => order.subscription),
       joined: profile.createdAt.toISOString().slice(0, 10),
       provider,
       lastLogin: "",
       lastDevice: "",
     },
-    // Order migration is the next backend slice; never leak the old demo user's
-    // purchases into a newly authenticated account.
-    orders: [],
+    orders: profile.orders.map(presentOrder),
   });
 }

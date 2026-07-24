@@ -1,26 +1,48 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
 import type { PaymentSettings } from "@/app/admin/_data";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { parsePaymentSettings } from "@/lib/commerce-settings";
+import { prisma } from "@/lib/prisma";
 
-/** GET /api/admin/settings/payment — current manual payment channels. */
-export async function GET() {
-  return NextResponse.json(store().payment);
+const KEY = "payment_public";
+
+function authError(error: unknown) {
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  throw error;
 }
 
-/**
- * PATCH /api/admin/settings/payment — update bank-transfer / PromptPay details.
- * Accepts a partial body and merges per channel. No payment gateway involved —
- * these are the manual channels shown to customers at checkout.
- */
+export async function GET() {
+  try {
+    await requirePermission("settings.read");
+    const setting = await prisma.storeSetting.findUnique({ where: { key: KEY } });
+    return NextResponse.json(parsePaymentSettings(setting?.value));
+  } catch (error) {
+    return authError(error);
+  }
+}
+
 export async function PATCH(req: Request) {
-  const body = (await req.json()) as Partial<PaymentSettings>;
-  const payment = store().payment;
-  if (body.bankTransfer) {
-    payment.bankTransfer = { ...payment.bankTransfer, ...body.bankTransfer };
+  try {
+    await requirePermission("settings.manage");
+    const body = (await req.json()) as Partial<PaymentSettings>;
+    const current = await prisma.storeSetting.findUnique({ where: { key: KEY } });
+    const payment = parsePaymentSettings(current?.value);
+    if (body.bankTransfer) {
+      payment.bankTransfer = { ...payment.bankTransfer, ...body.bankTransfer };
+    }
+    if (body.promptpay) {
+      payment.promptpay = { ...payment.promptpay, ...body.promptpay };
+    }
+    await prisma.storeSetting.upsert({
+      where: { key: KEY },
+      create: { key: KEY, value: payment },
+      update: { value: payment },
+    });
+    return NextResponse.json(payment);
+  } catch (error) {
+    return authError(error);
   }
-  if (body.promptpay) {
-    payment.promptpay = { ...payment.promptpay, ...body.promptpay };
-  }
-  return NextResponse.json(payment);
 }

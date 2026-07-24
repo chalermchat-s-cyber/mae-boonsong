@@ -31,6 +31,7 @@ export type OrderItemAvgAggregateOutputType = {
   orderId: number | null
   quantity: number | null
   unitPrice: number | null
+  originalUnitPrice: number | null
   subscriptionInterval: number | null
 }
 
@@ -39,6 +40,7 @@ export type OrderItemSumAggregateOutputType = {
   orderId: bigint | null
   quantity: number | null
   unitPrice: number | null
+  originalUnitPrice: number | null
   subscriptionInterval: number | null
 }
 
@@ -48,8 +50,10 @@ export type OrderItemMinAggregateOutputType = {
   productId: string | null
   variantId: string | null
   name: string | null
+  image: string | null
   quantity: number | null
   unitPrice: number | null
+  originalUnitPrice: number | null
   subscriptionInterval: number | null
 }
 
@@ -59,8 +63,10 @@ export type OrderItemMaxAggregateOutputType = {
   productId: string | null
   variantId: string | null
   name: string | null
+  image: string | null
   quantity: number | null
   unitPrice: number | null
+  originalUnitPrice: number | null
   subscriptionInterval: number | null
 }
 
@@ -70,8 +76,10 @@ export type OrderItemCountAggregateOutputType = {
   productId: number
   variantId: number
   name: number
+  image: number
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval: number
   snapshot: number
   _all: number
@@ -83,6 +91,7 @@ export type OrderItemAvgAggregateInputType = {
   orderId?: true
   quantity?: true
   unitPrice?: true
+  originalUnitPrice?: true
   subscriptionInterval?: true
 }
 
@@ -91,6 +100,7 @@ export type OrderItemSumAggregateInputType = {
   orderId?: true
   quantity?: true
   unitPrice?: true
+  originalUnitPrice?: true
   subscriptionInterval?: true
 }
 
@@ -100,8 +110,10 @@ export type OrderItemMinAggregateInputType = {
   productId?: true
   variantId?: true
   name?: true
+  image?: true
   quantity?: true
   unitPrice?: true
+  originalUnitPrice?: true
   subscriptionInterval?: true
 }
 
@@ -111,8 +123,10 @@ export type OrderItemMaxAggregateInputType = {
   productId?: true
   variantId?: true
   name?: true
+  image?: true
   quantity?: true
   unitPrice?: true
+  originalUnitPrice?: true
   subscriptionInterval?: true
 }
 
@@ -122,8 +136,10 @@ export type OrderItemCountAggregateInputType = {
   productId?: true
   variantId?: true
   name?: true
+  image?: true
   quantity?: true
   unitPrice?: true
+  originalUnitPrice?: true
   subscriptionInterval?: true
   snapshot?: true
   _all?: true
@@ -221,8 +237,10 @@ export type OrderItemGroupByOutputType = {
   productId: string
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval: number | null
   snapshot: runtime.JsonValue
   _count: OrderItemCountAggregateOutputType | null
@@ -254,14 +272,17 @@ export type OrderItemWhereInput = {
   id?: Prisma.BigIntFilter<"OrderItem"> | bigint | number
   orderId?: Prisma.BigIntFilter<"OrderItem"> | bigint | number
   productId?: Prisma.StringFilter<"OrderItem"> | string
-  variantId?: Prisma.StringFilter<"OrderItem"> | string
+  variantId?: Prisma.UuidFilter<"OrderItem"> | string
   name?: Prisma.StringFilter<"OrderItem"> | string
+  image?: Prisma.StringFilter<"OrderItem"> | string
   quantity?: Prisma.IntFilter<"OrderItem"> | number
   unitPrice?: Prisma.IntFilter<"OrderItem"> | number
+  originalUnitPrice?: Prisma.IntFilter<"OrderItem"> | number
   subscriptionInterval?: Prisma.IntNullableFilter<"OrderItem"> | number | null
   snapshot?: Prisma.JsonFilter<"OrderItem">
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantScalarRelationFilter, Prisma.ProductVariantWhereInput>
 }
 
 export type OrderItemOrderByWithRelationInput = {
@@ -270,12 +291,15 @@ export type OrderItemOrderByWithRelationInput = {
   productId?: Prisma.SortOrder
   variantId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  image?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrderInput | Prisma.SortOrder
   snapshot?: Prisma.SortOrder
   order?: Prisma.OrderOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
+  variant?: Prisma.ProductVariantOrderByWithRelationInput
 }
 
 export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
@@ -285,14 +309,17 @@ export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.OrderItemWhereInput | Prisma.OrderItemWhereInput[]
   orderId?: Prisma.BigIntFilter<"OrderItem"> | bigint | number
   productId?: Prisma.StringFilter<"OrderItem"> | string
-  variantId?: Prisma.StringFilter<"OrderItem"> | string
+  variantId?: Prisma.UuidFilter<"OrderItem"> | string
   name?: Prisma.StringFilter<"OrderItem"> | string
+  image?: Prisma.StringFilter<"OrderItem"> | string
   quantity?: Prisma.IntFilter<"OrderItem"> | number
   unitPrice?: Prisma.IntFilter<"OrderItem"> | number
+  originalUnitPrice?: Prisma.IntFilter<"OrderItem"> | number
   subscriptionInterval?: Prisma.IntNullableFilter<"OrderItem"> | number | null
   snapshot?: Prisma.JsonFilter<"OrderItem">
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantScalarRelationFilter, Prisma.ProductVariantWhereInput>
 }, "id">
 
 export type OrderItemOrderByWithAggregationInput = {
@@ -301,8 +328,10 @@ export type OrderItemOrderByWithAggregationInput = {
   productId?: Prisma.SortOrder
   variantId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  image?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrderInput | Prisma.SortOrder
   snapshot?: Prisma.SortOrder
   _count?: Prisma.OrderItemCountOrderByAggregateInput
@@ -319,24 +348,28 @@ export type OrderItemScalarWhereWithAggregatesInput = {
   id?: Prisma.BigIntWithAggregatesFilter<"OrderItem"> | bigint | number
   orderId?: Prisma.BigIntWithAggregatesFilter<"OrderItem"> | bigint | number
   productId?: Prisma.StringWithAggregatesFilter<"OrderItem"> | string
-  variantId?: Prisma.StringWithAggregatesFilter<"OrderItem"> | string
+  variantId?: Prisma.UuidWithAggregatesFilter<"OrderItem"> | string
   name?: Prisma.StringWithAggregatesFilter<"OrderItem"> | string
+  image?: Prisma.StringWithAggregatesFilter<"OrderItem"> | string
   quantity?: Prisma.IntWithAggregatesFilter<"OrderItem"> | number
   unitPrice?: Prisma.IntWithAggregatesFilter<"OrderItem"> | number
+  originalUnitPrice?: Prisma.IntWithAggregatesFilter<"OrderItem"> | number
   subscriptionInterval?: Prisma.IntNullableWithAggregatesFilter<"OrderItem"> | number | null
   snapshot?: Prisma.JsonWithAggregatesFilter<"OrderItem">
 }
 
 export type OrderItemCreateInput = {
   id?: bigint | number
-  variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   order: Prisma.OrderCreateNestedOneWithoutItemsInput
   product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
+  variant: Prisma.ProductVariantCreateNestedOneWithoutOrderItemsInput
 }
 
 export type OrderItemUncheckedCreateInput = {
@@ -345,22 +378,26 @@ export type OrderItemUncheckedCreateInput = {
   productId: string
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type OrderItemUpdateInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutOrderItemsNestedInput
 }
 
 export type OrderItemUncheckedUpdateInput = {
@@ -369,8 +406,10 @@ export type OrderItemUncheckedUpdateInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -381,18 +420,21 @@ export type OrderItemCreateManyInput = {
   productId: string
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type OrderItemUpdateManyMutationInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -403,8 +445,10 @@ export type OrderItemUncheckedUpdateManyInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -425,8 +469,10 @@ export type OrderItemCountOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   variantId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  image?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrder
   snapshot?: Prisma.SortOrder
 }
@@ -436,6 +482,7 @@ export type OrderItemAvgOrderByAggregateInput = {
   orderId?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrder
 }
 
@@ -445,8 +492,10 @@ export type OrderItemMaxOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   variantId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  image?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrder
 }
 
@@ -456,8 +505,10 @@ export type OrderItemMinOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   variantId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  image?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrder
 }
 
@@ -466,6 +517,7 @@ export type OrderItemSumOrderByAggregateInput = {
   orderId?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   unitPrice?: Prisma.SortOrder
+  originalUnitPrice?: Prisma.SortOrder
   subscriptionInterval?: Prisma.SortOrder
 }
 
@@ -508,6 +560,48 @@ export type OrderItemUncheckedUpdateManyWithoutProductNestedInput = {
   connect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
   update?: Prisma.OrderItemUpdateWithWhereUniqueWithoutProductInput | Prisma.OrderItemUpdateWithWhereUniqueWithoutProductInput[]
   updateMany?: Prisma.OrderItemUpdateManyWithWhereWithoutProductInput | Prisma.OrderItemUpdateManyWithWhereWithoutProductInput[]
+  deleteMany?: Prisma.OrderItemScalarWhereInput | Prisma.OrderItemScalarWhereInput[]
+}
+
+export type OrderItemCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput> | Prisma.OrderItemCreateWithoutVariantInput[] | Prisma.OrderItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutVariantInput | Prisma.OrderItemCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.OrderItemCreateManyVariantInputEnvelope
+  connect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+}
+
+export type OrderItemUncheckedCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput> | Prisma.OrderItemCreateWithoutVariantInput[] | Prisma.OrderItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutVariantInput | Prisma.OrderItemCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.OrderItemCreateManyVariantInputEnvelope
+  connect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+}
+
+export type OrderItemUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput> | Prisma.OrderItemCreateWithoutVariantInput[] | Prisma.OrderItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutVariantInput | Prisma.OrderItemCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.OrderItemUpsertWithWhereUniqueWithoutVariantInput | Prisma.OrderItemUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.OrderItemCreateManyVariantInputEnvelope
+  set?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  disconnect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  delete?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  connect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  update?: Prisma.OrderItemUpdateWithWhereUniqueWithoutVariantInput | Prisma.OrderItemUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.OrderItemUpdateManyWithWhereWithoutVariantInput | Prisma.OrderItemUpdateManyWithWhereWithoutVariantInput[]
+  deleteMany?: Prisma.OrderItemScalarWhereInput | Prisma.OrderItemScalarWhereInput[]
+}
+
+export type OrderItemUncheckedUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput> | Prisma.OrderItemCreateWithoutVariantInput[] | Prisma.OrderItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutVariantInput | Prisma.OrderItemCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.OrderItemUpsertWithWhereUniqueWithoutVariantInput | Prisma.OrderItemUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.OrderItemCreateManyVariantInputEnvelope
+  set?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  disconnect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  delete?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  connect?: Prisma.OrderItemWhereUniqueInput | Prisma.OrderItemWhereUniqueInput[]
+  update?: Prisma.OrderItemUpdateWithWhereUniqueWithoutVariantInput | Prisma.OrderItemUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.OrderItemUpdateManyWithWhereWithoutVariantInput | Prisma.OrderItemUpdateManyWithWhereWithoutVariantInput[]
   deleteMany?: Prisma.OrderItemScalarWhereInput | Prisma.OrderItemScalarWhereInput[]
 }
 
@@ -563,13 +657,15 @@ export type NullableIntFieldUpdateOperationsInput = {
 
 export type OrderItemCreateWithoutProductInput = {
   id?: bigint | number
-  variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   order: Prisma.OrderCreateNestedOneWithoutItemsInput
+  variant: Prisma.ProductVariantCreateNestedOneWithoutOrderItemsInput
 }
 
 export type OrderItemUncheckedCreateWithoutProductInput = {
@@ -577,8 +673,10 @@ export type OrderItemUncheckedCreateWithoutProductInput = {
   orderId: bigint | number
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -616,23 +714,79 @@ export type OrderItemScalarWhereInput = {
   id?: Prisma.BigIntFilter<"OrderItem"> | bigint | number
   orderId?: Prisma.BigIntFilter<"OrderItem"> | bigint | number
   productId?: Prisma.StringFilter<"OrderItem"> | string
-  variantId?: Prisma.StringFilter<"OrderItem"> | string
+  variantId?: Prisma.UuidFilter<"OrderItem"> | string
   name?: Prisma.StringFilter<"OrderItem"> | string
+  image?: Prisma.StringFilter<"OrderItem"> | string
   quantity?: Prisma.IntFilter<"OrderItem"> | number
   unitPrice?: Prisma.IntFilter<"OrderItem"> | number
+  originalUnitPrice?: Prisma.IntFilter<"OrderItem"> | number
   subscriptionInterval?: Prisma.IntNullableFilter<"OrderItem"> | number | null
   snapshot?: Prisma.JsonFilter<"OrderItem">
 }
 
-export type OrderItemCreateWithoutOrderInput = {
+export type OrderItemCreateWithoutVariantInput = {
   id?: bigint | number
-  variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
+  subscriptionInterval?: number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  order: Prisma.OrderCreateNestedOneWithoutItemsInput
+  product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
+}
+
+export type OrderItemUncheckedCreateWithoutVariantInput = {
+  id?: bigint | number
+  orderId: bigint | number
+  productId: string
+  name: string
+  image: string
+  quantity: number
+  unitPrice: number
+  originalUnitPrice: number
+  subscriptionInterval?: number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type OrderItemCreateOrConnectWithoutVariantInput = {
+  where: Prisma.OrderItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput>
+}
+
+export type OrderItemCreateManyVariantInputEnvelope = {
+  data: Prisma.OrderItemCreateManyVariantInput | Prisma.OrderItemCreateManyVariantInput[]
+  skipDuplicates?: boolean
+}
+
+export type OrderItemUpsertWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.OrderItemWhereUniqueInput
+  update: Prisma.XOR<Prisma.OrderItemUpdateWithoutVariantInput, Prisma.OrderItemUncheckedUpdateWithoutVariantInput>
+  create: Prisma.XOR<Prisma.OrderItemCreateWithoutVariantInput, Prisma.OrderItemUncheckedCreateWithoutVariantInput>
+}
+
+export type OrderItemUpdateWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.OrderItemWhereUniqueInput
+  data: Prisma.XOR<Prisma.OrderItemUpdateWithoutVariantInput, Prisma.OrderItemUncheckedUpdateWithoutVariantInput>
+}
+
+export type OrderItemUpdateManyWithWhereWithoutVariantInput = {
+  where: Prisma.OrderItemScalarWhereInput
+  data: Prisma.XOR<Prisma.OrderItemUpdateManyMutationInput, Prisma.OrderItemUncheckedUpdateManyWithoutVariantInput>
+}
+
+export type OrderItemCreateWithoutOrderInput = {
+  id?: bigint | number
+  name: string
+  image: string
+  quantity: number
+  unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
+  variant: Prisma.ProductVariantCreateNestedOneWithoutOrderItemsInput
 }
 
 export type OrderItemUncheckedCreateWithoutOrderInput = {
@@ -640,8 +794,10 @@ export type OrderItemUncheckedCreateWithoutOrderInput = {
   productId: string
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -677,21 +833,25 @@ export type OrderItemCreateManyProductInput = {
   orderId: bigint | number
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type OrderItemUpdateWithoutProductInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutOrderItemsNestedInput
 }
 
 export type OrderItemUncheckedUpdateWithoutProductInput = {
@@ -699,8 +859,10 @@ export type OrderItemUncheckedUpdateWithoutProductInput = {
   orderId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -710,8 +872,62 @@ export type OrderItemUncheckedUpdateManyWithoutProductInput = {
   orderId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type OrderItemCreateManyVariantInput = {
+  id?: bigint | number
+  orderId: bigint | number
+  productId: string
+  name: string
+  image: string
+  quantity: number
+  unitPrice: number
+  originalUnitPrice: number
+  subscriptionInterval?: number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type OrderItemUpdateWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
+  product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
+}
+
+export type OrderItemUncheckedUpdateWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  orderId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type OrderItemUncheckedUpdateManyWithoutVariantInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  orderId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -721,21 +937,25 @@ export type OrderItemCreateManyOrderInput = {
   productId: string
   variantId: string
   name: string
+  image: string
   quantity: number
   unitPrice: number
+  originalUnitPrice: number
   subscriptionInterval?: number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 export type OrderItemUpdateWithoutOrderInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
-  variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneRequiredWithoutOrderItemsNestedInput
 }
 
 export type OrderItemUncheckedUpdateWithoutOrderInput = {
@@ -743,8 +963,10 @@ export type OrderItemUncheckedUpdateWithoutOrderInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -754,8 +976,10 @@ export type OrderItemUncheckedUpdateManyWithoutOrderInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   variantId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  image?: Prisma.StringFieldUpdateOperationsInput | string
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   unitPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  originalUnitPrice?: Prisma.IntFieldUpdateOperationsInput | number
   subscriptionInterval?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   snapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
@@ -768,12 +992,15 @@ export type OrderItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   productId?: boolean
   variantId?: boolean
   name?: boolean
+  image?: boolean
   quantity?: boolean
   unitPrice?: boolean
+  originalUnitPrice?: boolean
   subscriptionInterval?: boolean
   snapshot?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["orderItem"]>
 
 export type OrderItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -782,12 +1009,15 @@ export type OrderItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   productId?: boolean
   variantId?: boolean
   name?: boolean
+  image?: boolean
   quantity?: boolean
   unitPrice?: boolean
+  originalUnitPrice?: boolean
   subscriptionInterval?: boolean
   snapshot?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["orderItem"]>
 
 export type OrderItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -796,12 +1026,15 @@ export type OrderItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   productId?: boolean
   variantId?: boolean
   name?: boolean
+  image?: boolean
   quantity?: boolean
   unitPrice?: boolean
+  originalUnitPrice?: boolean
   subscriptionInterval?: boolean
   snapshot?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["orderItem"]>
 
 export type OrderItemSelectScalar = {
@@ -810,24 +1043,29 @@ export type OrderItemSelectScalar = {
   productId?: boolean
   variantId?: boolean
   name?: boolean
+  image?: boolean
   quantity?: boolean
   unitPrice?: boolean
+  originalUnitPrice?: boolean
   subscriptionInterval?: boolean
   snapshot?: boolean
 }
 
-export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "name" | "quantity" | "unitPrice" | "subscriptionInterval" | "snapshot", ExtArgs["result"]["orderItem"]>
+export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "name" | "image" | "quantity" | "unitPrice" | "originalUnitPrice" | "subscriptionInterval" | "snapshot", ExtArgs["result"]["orderItem"]>
 export type OrderItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }
 export type OrderItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }
 export type OrderItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.ProductVariantDefaultArgs<ExtArgs>
 }
 
 export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -835,6 +1073,7 @@ export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   objects: {
     order: Prisma.$OrderPayload<ExtArgs>
     product: Prisma.$ProductPayload<ExtArgs>
+    variant: Prisma.$ProductVariantPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -842,8 +1081,10 @@ export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     productId: string
     variantId: string
     name: string
+    image: string
     quantity: number
     unitPrice: number
+    originalUnitPrice: number
     subscriptionInterval: number | null
     snapshot: runtime.JsonValue
   }, ExtArgs["result"]["orderItem"]>
@@ -1242,6 +1483,7 @@ export interface Prisma__OrderItemClient<T, Null = never, ExtArgs extends runtim
   readonly [Symbol.toStringTag]: "PrismaPromise"
   order<T extends Prisma.OrderDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrderDefaultArgs<ExtArgs>>): Prisma.Prisma__OrderClient<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  variant<T extends Prisma.ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductVariantDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductVariantClient<runtime.Types.Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1276,8 +1518,10 @@ export interface OrderItemFieldRefs {
   readonly productId: Prisma.FieldRef<"OrderItem", 'String'>
   readonly variantId: Prisma.FieldRef<"OrderItem", 'String'>
   readonly name: Prisma.FieldRef<"OrderItem", 'String'>
+  readonly image: Prisma.FieldRef<"OrderItem", 'String'>
   readonly quantity: Prisma.FieldRef<"OrderItem", 'Int'>
   readonly unitPrice: Prisma.FieldRef<"OrderItem", 'Int'>
+  readonly originalUnitPrice: Prisma.FieldRef<"OrderItem", 'Int'>
   readonly subscriptionInterval: Prisma.FieldRef<"OrderItem", 'Int'>
   readonly snapshot: Prisma.FieldRef<"OrderItem", 'Json'>
 }

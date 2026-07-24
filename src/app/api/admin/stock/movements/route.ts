@@ -1,46 +1,130 @@
 import { NextResponse } from "next/server";
 
-import {
-  addMovements,
-  movementsFor,
-  stockRows,
-  type MovementType,
-} from "@/lib/admin-store";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { prisma } from "@/lib/prisma";
 
-/** GET /api/admin/stock/movements?key=<productId__size> — ledger for one SKU, newest first. */
-export async function GET(req: Request) {
-  const key = new URL(req.url).searchParams.get("key");
-  if (!key) {
-    return NextResponse.json({ error: "key is required" }, { status: 400 });
-  }
-  return NextResponse.json(movementsFor(key));
+function splitKey(key: string) {
+  const separator = key.lastIndexOf("__");
+  return separator > 0
+    ? { productId: key.slice(0, separator), externalId: key.slice(separator + 2) }
+    : null;
 }
 
-/**
- * POST /api/admin/stock/movements — append ledger entries (the only stock write).
- * Body: { keys: string[]; type: "in" | "out" | "count"; qty: number; note?: string }
- * - in    → รับเข้า +qty
- * - out   → ตัดออก −qty
- * - count → qty คือจำนวนที่นับได้จริง; ระบบบันทึก delta ระหว่างนับจริงกับยอดปัจจุบัน
- * Responds with the refreshed SKU rows so the UI needs no second fetch.
- */
+async function stockRows() {
+  const variants = await prisma.productVariant.findMany({
+    include: { product: true, _count: { select: { movements: true } } },
+    orderBy: [{ productId: "asc" }, { name: "asc" }],
+  });
+  return variants.map((variant) => {
+    const data = variant.product.data as {
+      name?: string;
+      nameEn?: string;
+      image?: string;
+      category?: string;
+    };
+    return {
+      key: `${variant.productId}__${variant.externalId}`,
+      productName: data.name ?? variant.productId,
+      productNameEn: data.nameEn ?? "",
+      image: data.image ?? "",
+      category: data.category ?? "",
+      variantName: variant.name,
+      variantDetail: variant.detail ?? undefined,
+      price: variant.price,
+      stock: variant.stockOnHand,
+      movementCount: variant._count.movements,
+    };
+  });
+}
+
+export async function GET(req: Request) {
+  try {
+    await requirePermission("stock.read");
+    const key = new URL(req.url).searchParams.get("key");
+    const parsed = key ? splitKey(key) : null;
+    if (!key || !parsed) {
+      return NextResponse.json({ error: "key is required" }, { status: 400 });
+    }
+    const variant = await prisma.productVariant.findUnique({
+      where: { productId_externalId: parsed },
+    });
+    if (!variant) return NextResponse.json({ error: "not found" }, { status: 404 });
+    const movements = await prisma.stockMovement.findMany({
+      where: { variantId: variant.id },
+      include: { actor: { select: { displayName: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json(
+      movements.map((movement) => ({
+        id: movement.id.toString(),
+        key,
+        type: movement.movementType,
+        qty: movement.quantity,
+        note: movement.note,
+        by: movement.actor?.displayName ?? "System",
+        at: movement.createdAt.toISOString(),
+      })),
+    );
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    throw error;
+  }
+}
+
 export async function POST(req: Request) {
-  const body = await req.json();
-  const type = body.type as MovementType;
-  if (!["in", "out", "count"].includes(type)) {
-    return NextResponse.json({ error: "invalid type" }, { status: 400 });
+  try {
+    const auth = await requirePermission("stock.adjust");
+    const body = await req.json();
+    const type = String(body.type);
+    const qty = Math.floor(Number(body.qty));
+    const keys: string[] = Array.isArray(body.keys) ? body.keys.map(String) : [];
+    if (!["in", "out", "count"].includes(type) || qty < 0 || keys.length === 0) {
+      return NextResponse.json({ error: "invalid movement" }, { status: 400 });
+    }
+    await prisma.$transaction(async (tx) => {
+      for (const key of keys) {
+        const parsed = splitKey(key);
+        if (!parsed) throw new Error(`invalid key: ${key}`);
+        const variant = await tx.productVariant.findUniqueOrThrow({
+          where: { productId_externalId: parsed },
+        });
+        const delta =
+          type === "count"
+            ? qty - variant.stockOnHand
+            : type === "in"
+              ? qty
+              : -qty;
+        if (variant.stockOnHand + delta < 0) {
+          throw new Error(`insufficient stock: ${key}`);
+        }
+        await tx.productVariant.update({
+          where: { id: variant.id },
+          data: { stockOnHand: { increment: delta } },
+        });
+        if (delta !== 0) {
+          await tx.stockMovement.create({
+            data: {
+              productId: variant.productId,
+              variantId: variant.id,
+              quantity: delta,
+              movementType: type,
+              note: String(body.note ?? "").trim() || "—",
+              createdBy: auth.userId,
+            },
+          });
+        }
+      }
+    });
+    return NextResponse.json(await stockRows());
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "stock update failed" },
+      { status: 409 },
+    );
   }
-  const qty = Number(body.qty);
-  if (!Number.isFinite(qty) || qty < 0) {
-    return NextResponse.json({ error: "invalid qty" }, { status: 400 });
-  }
-  addMovements(
-    body.keys ?? [],
-    type,
-    qty,
-    String(body.note ?? "").trim() || "—",
-    // TODO(auth): use the signed-in admin once real auth lands.
-    "Anon Suphatphon",
-  );
-  return NextResponse.json(stockRows());
 }

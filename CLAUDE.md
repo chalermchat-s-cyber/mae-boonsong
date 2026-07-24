@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Package manager: **bun** (see `bun.lock`). Use `bun install` / `bunx`.
+Package manager: **bun — canary channel** (see `bun.lock`). Use `bun install` / `bunx`. This project deliberately runs on bun canary (≥ 1.4.0-canary; trialing the new runtime — ~18% faster cold `next build` measured here). Local: `bun upgrade --canary`. CI pins the same channel via `oven-sh/setup-bun` with `bun-version: canary` in the deploy workflow — keep the two in sync. If canary breaks, `bun upgrade --stable` locally and flip the workflow pin back.
 
 ```bash
 bun install              # install deps

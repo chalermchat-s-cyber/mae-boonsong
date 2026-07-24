@@ -58,6 +58,11 @@ jobs:
             exit 1
           fi
 
+      - name: Setup Bun (canary)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary # project runs on bun canary — keep in sync with CLAUDE.md
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 

@@ -116,19 +116,35 @@ export default function AdminProducts() {
   const [categories, setCategories] = React.useState<CategoryDef[]>([]);
   const [lifeStages, setLifeStages] = React.useState<LifeStageDef[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [apiError, setApiError] = React.useState<string | null>(null);
   const [view, setView] = useViewMode("admin-products", "table");
 
   const refresh = React.useCallback(() => {
     void Promise.all([
-      fetch("/api/admin/products").then((res) => res.json()),
-      fetch("/api/admin/categories").then((res) => res.json()),
-      fetch("/api/admin/life-stages").then((res) => res.json()),
-    ]).then(([products, cats, stages]) => {
-      setRows(products);
-      setCategories(cats);
-      setLifeStages(stages);
-      setLoading(false);
-    });
+      fetch("/api/admin/products"),
+      fetch("/api/admin/categories"),
+      fetch("/api/admin/life-stages"),
+    ])
+      .then(async (responses) => {
+        const bodies = await Promise.all(responses.map((res) => res.json()));
+        const failed = responses.findIndex((res) => !res.ok);
+        if (failed >= 0) {
+          throw new Error(bodies[failed]?.error ?? "โหลดข้อมูลไม่สำเร็จ");
+        }
+        return bodies;
+      })
+      .then(([products, cats, stages]) => {
+        setRows(products);
+        setCategories(cats);
+        setLifeStages(stages);
+        setLoading(false);
+      })
+      .catch((reason: unknown) => {
+        setApiError(
+          reason instanceof Error ? reason.message : "โหลดข้อมูลไม่สำเร็จ",
+        );
+        setLoading(false);
+      });
   }, []);
   React.useEffect(() => {
     refresh();
@@ -277,6 +293,7 @@ export default function AdminProducts() {
 
   const uploadImage = async (file: File | undefined) => {
     if (!file) return;
+    setApiError(null);
     setUploadingImage(true);
     const fd = new FormData();
     fd.append("file", file);
@@ -284,6 +301,9 @@ export default function AdminProducts() {
     if (res.ok) {
       const item = await res.json();
       set("image", item.url);
+    } else {
+      const body = await res.json().catch(() => null);
+      setApiError(body?.error ?? "อัปโหลดรูปไม่สำเร็จ");
     }
     setUploadingImage(false);
   };
@@ -295,6 +315,7 @@ export default function AdminProducts() {
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   const openCreate = () => {
+    setApiError(null);
     setEditing(null);
     setForm({
       ...EMPTY_FORM,
@@ -306,6 +327,7 @@ export default function AdminProducts() {
   };
 
   const openEdit = (p: Product) => {
+    setApiError(null);
     setEditing(p);
     setForm({
       name: p.name,
@@ -344,57 +366,73 @@ export default function AdminProducts() {
       body: JSON.stringify({ th: text.trim(), label: text.trim() }),
     });
     const created = await res.json();
-    return created.id ?? categories[0]?.id ?? "kibble";
+    if (!res.ok) throw new Error(created?.error ?? "สร้างหมวดหมู่ไม่สำเร็จ");
+    return created.id;
   };
 
   const save = async () => {
-    const category = await resolveCategory(
-      form.categoryText || categories[0]?.th || "อื่นๆ",
-    );
-    const payload = {
-      name: form.name,
-      nameEn: form.nameEn,
-      category,
-      lifeStage: form.lifeStage,
-      pricePerKg: Number(form.pricePerKg) || 0,
-      badge: form.badge || null,
-      image: form.image,
-      protein: form.protein,
-      description: form.description,
-      ingredients: form.ingredients,
-      variants: form.variants
-        .filter((v) => v.name.trim())
-        .map((v) => ({
-          id: v.id,
-          name: v.name,
-          detail: v.detail,
-          price: Number(v.price) || 0,
-          stock: Number(v.stock) || 0,
-        })),
-      storefrontOptions: {
-        sizeChoice: form.sizeChoice,
-        subscriptionChoice: form.subscriptionChoice,
-      },
-    };
-    await fetch(
-      editing ? `/api/admin/products/${editing.id}` : "/api/admin/products",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
-    setDialogOpen(false);
-    refresh();
+    setApiError(null);
+    try {
+      const category = await resolveCategory(
+        form.categoryText || categories[0]?.th || "อื่นๆ",
+      );
+      const payload = {
+        name: form.name,
+        nameEn: form.nameEn,
+        category,
+        lifeStage: form.lifeStage,
+        pricePerKg: Number(form.pricePerKg) || 0,
+        badge: form.badge || null,
+        image: form.image,
+        protein: form.protein,
+        description: form.description,
+        ingredients: form.ingredients,
+        variants: form.variants
+          .filter((v) => v.name.trim())
+          .map((v) => ({
+            id: v.id,
+            name: v.name,
+            detail: v.detail,
+            price: Number(v.price) || 0,
+            stock: Number(v.stock) || 0,
+          })),
+        storefrontOptions: {
+          sizeChoice: form.sizeChoice,
+          subscriptionChoice: form.subscriptionChoice,
+        },
+      };
+      const response = await fetch(
+        editing ? `/api/admin/products/${editing.id}` : "/api/admin/products",
+        {
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error ?? "บันทึกสินค้าไม่สำเร็จ");
+      setDialogOpen(false);
+      refresh();
+    } catch (reason) {
+      setApiError(
+        reason instanceof Error ? reason.message : "บันทึกสินค้าไม่สำเร็จ",
+      );
+    }
   };
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    await fetch("/api/admin/products", {
+    setApiError(null);
+    const response = await fetch("/api/admin/products", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: pendingDelete.map((p) => p.id) }),
     });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      setApiError(body?.error ?? "ลบสินค้าไม่สำเร็จ");
+      return;
+    }
     clearSelectionRef.current?.();
     setPendingDelete(null);
     refresh();
@@ -403,6 +441,11 @@ export default function AdminProducts() {
   return (
     <>
       <PageHead eyebrow="Catalogue" title="สินค้า" />
+      {apiError && (
+        <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {apiError}
+        </p>
+      )}
 
       <input
         ref={imageInputRef}

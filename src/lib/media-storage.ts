@@ -1,5 +1,6 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 
 /* Storage adapter — the ONLY place that touches file bytes. Currently writes to
  * public/uploads/ (works in dev; serverless prod is read-only). Swapping to
@@ -38,6 +39,60 @@ export function sniffImageBytes(
     return { ext: "gif", mime: "image/gif" };
   }
   return null;
+}
+
+export type OptimizedImage = {
+  bytes: Buffer;
+  ext: "webp";
+  mime: "image/webp";
+  width: number;
+  height: number;
+};
+
+/**
+ * Normalizes uploaded raster images for the storefront. EXIF orientation is
+ * applied, dimensions are capped, metadata is removed, and the result is
+ * encoded as WebP. Larger results are progressively resized and compressed.
+ */
+export async function optimizeImage(bytes: Buffer): Promise<OptimizedImage> {
+  const attempts = [
+    { dimension: 2000, quality: 84 },
+    { dimension: 1600, quality: 74 },
+    { dimension: 1200, quality: 64 },
+  ];
+  let output: Buffer | null = null;
+  let info: { width: number; height: number } | null = null;
+
+  for (const attempt of attempts) {
+    const result = await sharp(bytes, {
+      animated: false,
+      limitInputPixels: 40_000_000,
+      failOn: "error",
+    })
+      .rotate()
+      .resize({
+        width: attempt.dimension,
+        height: attempt.dimension,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: attempt.quality, effort: 4 })
+      .toBuffer({ resolveWithObject: true });
+    output = result.data;
+    info = { width: result.info.width, height: result.info.height };
+    if (output.length <= 5 * 1024 * 1024) break;
+  }
+
+  if (!output || !info || output.length > 5 * 1024 * 1024) {
+    throw new Error("ไม่สามารถปรับรูปให้มีขนาดเหมาะสมได้");
+  }
+  return {
+    bytes: output,
+    ext: "webp",
+    mime: "image/webp",
+    width: info.width,
+    height: info.height,
+  };
 }
 
 /**

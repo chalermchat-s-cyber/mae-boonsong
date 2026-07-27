@@ -10,8 +10,9 @@ out
 tsconfig.tsbuildinfo
 screenshots
 .onboard
-
-
+.agents/
+.claude/
+skills-lock.json
 # demo uploads (media center) — local only
 public/uploads/*
 !public/uploads/.gitkeep

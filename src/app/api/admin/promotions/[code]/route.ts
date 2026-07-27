@@ -10,7 +10,14 @@ function authError(error: unknown) {
   if (error instanceof AuthorizationError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
-  throw error;
+  return NextResponse.json(
+    { error: "ดำเนินการกับโปรโมชันไม่สำเร็จ" },
+    { status: 500 },
+  );
+}
+
+function validLimit(value: string) {
+  return /ไม่จำกัด/i.test(value) || /\d/.test(value);
 }
 
 export async function PATCH(req: Request, { params }: Params) {
@@ -24,6 +31,24 @@ export async function PATCH(req: Request, { params }: Params) {
     if (!existing) {
       return NextResponse.json({ error: "not found" }, { status: 404 });
     }
+    const limit =
+      body.limit === undefined ? undefined : String(body.limit).trim();
+    if (limit !== undefined && (!limit || !validLimit(limit))) {
+      return NextResponse.json(
+        { error: "จำนวนสิทธิ์ต้องเป็นตัวเลข หรือระบุว่าไม่จำกัด" },
+        { status: 422 },
+      );
+    }
+    const usageLimit =
+      limit === undefined ? existing.usageLimit : parseUsageLimit(limit);
+    if (usageLimit !== null && usageLimit < existing.usageCount) {
+      return NextResponse.json(
+        {
+          error: `จำนวนสิทธิ์ต้องไม่น้อยกว่าจำนวนที่ใช้ไปแล้ว (${existing.usageCount})`,
+        },
+        { status: 422 },
+      );
+    }
     const oldData =
       existing.data && typeof existing.data === "object"
         ? (existing.data as Record<string, unknown>)
@@ -36,17 +61,15 @@ export async function PATCH(req: Request, { params }: Params) {
       ...(typeof body.scope === "string" && body.scope.trim()
         ? { scope: body.scope.trim() }
         : {}),
-      ...(typeof body.limit === "string" && body.limit.trim()
-        ? { limit: body.limit.trim() }
+      ...(limit
+        ? { limit }
         : {}),
     };
     const promotion = await prisma.promotion.update({
       where: { code: existing.code },
       data: {
         data,
-        ...(body.limit !== undefined
-          ? { usageLimit: parseUsageLimit(body.limit) }
-          : {}),
+        ...(limit !== undefined ? { usageLimit } : {}),
         ...(body.active !== undefined ? { active: Boolean(body.active) } : {}),
       },
     });
@@ -60,9 +83,24 @@ export async function DELETE(_req: Request, { params }: Params) {
   try {
     await requirePermission("promotion.manage");
     const { code } = await params;
-    await prisma.promotion.deleteMany({
-      where: { code: code.toUpperCase() },
+    const normalized = code.toUpperCase();
+    const promotion = await prisma.promotion.findUnique({
+      where: { code: normalized },
+      select: { usageCount: true, _count: { select: { redemptions: true } } },
     });
+    if (!promotion) {
+      return NextResponse.json({ error: "ไม่พบโปรโมชัน" }, { status: 404 });
+    }
+    if (promotion.usageCount > 0 || promotion._count.redemptions > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "ลบโค้ดที่มีประวัติการใช้งานไม่ได้ กรุณาเปลี่ยนสถานะเป็น “ปิด”",
+        },
+        { status: 409 },
+      );
+    }
+    await prisma.promotion.delete({ where: { code: normalized } });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return authError(error);

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -106,36 +107,59 @@ export default function AdminPromotions() {
   // Promo codes live behind /api/admin/promotions; mutations go through the API.
   const [rows, setRows] = React.useState<Promo[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState("");
 
-  const refresh = React.useCallback(() => {
-    void fetch("/api/admin/promotions")
-      .then((res) => res.json())
-      .then((data) => {
-        setRows(data);
-        setLoading(false);
-      });
-  }, []);
   React.useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    void fetch("/api/admin/promotions")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || "โหลดโปรโมชันไม่สำเร็จ");
+        }
+        return data as Promo[];
+      })
+      .then((data) => {
+        if (!cancelled) setRows(data);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setLoadError(
+            error instanceof Error ? error.message : "โหลดโปรโมชันไม่สำเร็จ",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Promo | null>(null);
   const [form, setForm] = React.useState<PromoForm>(EMPTY_FORM);
+  const [saving, setSaving] = React.useState(false);
+  const [formError, setFormError] = React.useState("");
   const set = <K extends keyof PromoForm>(key: K, value: PromoForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
   const [pendingDelete, setPendingDelete] = React.useState<Promo[] | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState("");
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM });
+    setFormError("");
     setDialogOpen(true);
   };
 
   const openEdit = (p: Promo) => {
     setEditing(p);
+    setFormError("");
     setForm({
       code: p.code,
       type: p.type,
@@ -147,37 +171,85 @@ export default function AdminPromotions() {
   };
 
   const save = async () => {
+    const code = form.code.trim().toUpperCase();
+    if (!editing && !/^[A-Z0-9_-]{3,32}$/.test(code)) {
+      setFormError(
+        "โค้ดต้องมี 3–32 ตัว และใช้ได้เฉพาะ A–Z, 0–9, _ หรือ -",
+      );
+      return;
+    }
+    if (!form.type.trim() || !form.scope.trim() || !form.limit.trim()) {
+      setFormError("กรอกส่วนลด เงื่อนไข และจำนวนสิทธิ์ให้ครบ");
+      return;
+    }
     const payload = {
-      code: form.code,
-      type: form.type,
-      scope: form.scope,
-      limit: form.limit,
+      code,
+      type: form.type.trim(),
+      scope: form.scope.trim(),
+      limit: form.limit.trim(),
       active: form.active === "on",
     };
-    await fetch(
-      editing
-        ? `/api/admin/promotions/${editing.code}`
-        : "/api/admin/promotions",
-      {
+    setSaving(true);
+    setFormError("");
+    try {
+      const res = await fetch(
+        editing
+          ? `/api/admin/promotions/${encodeURIComponent(editing.code)}`
+          : "/api/admin/promotions",
+        {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      },
-    );
-    setDialogOpen(false);
-    void refresh();
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data?.error === "code already exists"
+            ? "โค้ดนี้มีอยู่แล้ว"
+            : data?.error || "บันทึกโปรโมชันไม่สำเร็จ",
+        );
+      }
+      setRows((current) =>
+        editing
+          ? current.map((promo) => (promo.code === editing.code ? data : promo))
+          : [data, ...current],
+      );
+      setDialogOpen(false);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "บันทึกโปรโมชันไม่สำเร็จ",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    await fetch("/api/admin/promotions", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ codes: pendingDelete.map((p) => p.code) }),
-    });
-    clearSelectionRef.current?.();
-    setPendingDelete(null);
-    void refresh();
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const res = await fetch("/api/admin/promotions", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codes: pendingDelete.map((p) => p.code) }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "ลบโปรโมชันไม่สำเร็จ");
+      }
+      const deleted = new Set(pendingDelete.map((promo) => promo.code));
+      setRows((current) => current.filter((promo) => !deleted.has(promo.code)));
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "ลบโปรโมชันไม่สำเร็จ",
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -203,6 +275,7 @@ export default function AdminPromotions() {
           onEdit: openEdit,
           onDelete: (p) => {
             clearSelectionRef.current = null;
+            setDeleteError("");
             setPendingDelete([p]);
           },
         }}
@@ -226,6 +299,7 @@ export default function AdminPromotions() {
               size="sm"
               onClick={() => {
                 clearSelectionRef.current = clear;
+                setDeleteError("");
                 setPendingDelete(selected);
               }}
             >
@@ -234,6 +308,11 @@ export default function AdminPromotions() {
           </BulkActionBar>
         )}
       />
+      {loadError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {loadError}
+        </p>
+      )}
 
       <FormDialog
         open={dialogOpen}
@@ -245,6 +324,7 @@ export default function AdminPromotions() {
             : "กำหนดโค้ด เงื่อนไข และจำนวนสิทธิ์"
         }
         onSave={save}
+        saving={saving}
         saveLabel={editing ? "บันทึก" : "สร้างโค้ด"}
         saveIcon={editing ? undefined : <Plus className="size-4" aria-hidden />}
       >
@@ -258,6 +338,7 @@ export default function AdminPromotions() {
               placeholder="เช่น PETTO150"
               className="font-mono uppercase"
               disabled={editing != null}
+              aria-invalid={Boolean(formError && !editing && !form.code.trim())}
             />
           </div>
           <div className="space-y-1.5">
@@ -297,18 +378,28 @@ export default function AdminPromotions() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="on">ใช้งาน</SelectItem>
-                <SelectItem value="off">ปิด</SelectItem>
+                <SelectGroup>
+                  <SelectItem value="on">ใช้งาน</SelectItem>
+                  <SelectItem value="off">ปิด</SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
           </div>
+          {formError && (
+            <p
+              role="alert"
+              className="text-sm text-destructive sm:col-span-2"
+            >
+              {formError}
+            </p>
+          )}
         </div>
       </FormDialog>
 
       <ConfirmDeleteDialog
         open={pendingDelete != null}
         onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
+          if (!open && !deleting) setPendingDelete(null);
         }}
         itemType="โค้ดส่วนลด"
         itemName={
@@ -317,6 +408,12 @@ export default function AdminPromotions() {
             : `${pendingDelete?.length ?? 0} โค้ด`
         }
         onConfirm={confirmDelete}
+        loading={deleting}
+        description={
+          deleteError ? (
+            <span className="text-destructive">{deleteError}</span>
+          ) : undefined
+        }
       />
     </>
   );

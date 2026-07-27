@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { StoreConfiguration } from "@/lib/store-configuration";
 
 const COLS = [
   {
@@ -29,14 +30,18 @@ const COLS = [
   },
 ];
 
-export function Footer() {
+export function Footer({
+  configuration,
+}: {
+  configuration: StoreConfiguration;
+}) {
   const year = new Date().getFullYear();
   return (
     <footer className="relative bg-carbon text-bone border-t border-bone/8">
       <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-24 md:pt-32 pb-12">
         <div className="mb-20 md:mb-32">
           <h2 className="display text-[clamp(5rem,18vw,16rem)] leading-[0.85] text-bone/95 select-none">
-            PETTO
+            {configuration.store.name}
           </h2>
           <div className="rust-rule mt-6 max-w-2xl" />
         </div>
@@ -53,9 +58,9 @@ export function Footer() {
                 วัฒนา กรุงเทพฯ 10110
               </p>
               <p className="text-bone/75 pt-3">
-                hello@petto.uplifttech.dev
+                {configuration.store.email}
                 <br />
-                +66 2 712 4480
+                {configuration.store.phone}
               </p>
             </address>
           </div>
@@ -85,7 +90,7 @@ export function Footer() {
               Delivery
             </p>
             <p className="mt-5 text-sm text-bone/70 leading-relaxed">
-              Bangkok · 1–2 days
+              Bangkok · {configuration.shipping.estimate} days
               <br />
               Up-country · 3–5 days
               <br />

@@ -15,7 +15,13 @@ const THB = new Intl.NumberFormat("th-TH");
  * Renders one live catalogue product with variant and subscription controls.
  * Out-of-stock variants remain visible for context but cannot be added to cart.
  */
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  subscriptionIntervals = SUBSCRIPTION_INTERVALS,
+}: {
+  product: Product;
+  subscriptionIntervals?: typeof SUBSCRIPTION_INTERVALS;
+}) {
   const { add } = useCart();
   // per-product toggles จากหลังบ้าน — ปิดแล้วซ่อน choice ทิ้งทั้งบล็อก
   const sizeChoice = product.storefrontOptions?.sizeChoice ?? true;
@@ -32,7 +38,7 @@ export function ProductCard({ product }: { product: Product }) {
   const selectedVariant =
     product.variants.find((v) => v.id === variantId) ?? defaultVariant;
   const soldOut = selectedVariant.stock <= 0;
-  const interval = SUBSCRIPTION_INTERVALS.find((i) => i.id === subscription)!;
+  const interval = subscriptionIntervals.find((i) => i.id === subscription)!;
   const displayPrice = Math.round(selectedVariant.price * (1 - interval.discount));
 
   return (
@@ -151,7 +157,7 @@ export function ProductCard({ product }: { product: Product }) {
             Delivery
           </p>
           <ul className="grid grid-cols-2 gap-px bg-carbon/10">
-            {SUBSCRIPTION_INTERVALS.map((iv) => (
+            {subscriptionIntervals.map((iv) => (
               <li key={iv.id} className="bg-bone">
                 <button
                   type="button"

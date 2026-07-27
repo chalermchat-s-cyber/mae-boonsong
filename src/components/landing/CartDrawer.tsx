@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
+import type { StoreConfiguration } from "@/lib/store-configuration";
 
 const THB = new Intl.NumberFormat("th-TH");
-const SHIPPING_FREE_OVER = 800;
-const SHIPPING_FEE = 80;
 
 type Step = "cart" | "checkout";
 
@@ -16,7 +15,11 @@ type Step = "cart" | "checkout";
  * Client totals are previews only; the checkout API recalculates and validates
  * prices, promotions, and inventory before creating an order.
  */
-export function CartDrawer() {
+export function CartDrawer({
+  shipping,
+}: {
+  shipping: StoreConfiguration["shipping"];
+}) {
   const router = useRouter();
   const {
     isOpen,
@@ -58,10 +61,10 @@ export function CartDrawer() {
 
   const promoDiscount = promo?.discount ?? 0;
   const afterDiscount = Math.max(0, total - promoDiscount);
-  const freeShip = afterDiscount >= SHIPPING_FREE_OVER;
-  const shipping = freeShip ? 0 : SHIPPING_FEE;
-  const grandTotal = afterDiscount + shipping;
-  const shippingShort = Math.max(0, SHIPPING_FREE_OVER - afterDiscount);
+  const freeShip = afterDiscount >= shipping.freeOver;
+  const shippingFee = freeShip ? 0 : shipping.fee;
+  const grandTotal = afterDiscount + shippingFee;
+  const shippingShort = Math.max(0, shipping.freeOver - afterDiscount);
 
   const subscriberItems = items.filter((i) => i.line.subscription !== "one-time");
 
@@ -376,7 +379,14 @@ export function CartDrawer() {
                   <div
                     className="absolute inset-y-0 left-0 bg-rust transition-[width] duration-500"
                     style={{
-                      width: `${Math.min(100, (afterDiscount / SHIPPING_FREE_OVER) * 100)}%`,
+                      width: `${
+                        shipping.freeOver <= 0
+                          ? 100
+                          : Math.min(
+                              100,
+                              (afterDiscount / shipping.freeOver) * 100,
+                            )
+                      }%`,
                     }}
                   />
                 </div>
@@ -399,7 +409,7 @@ export function CartDrawer() {
               )}
               <div className="flex justify-between text-sm text-carbon/70">
                 <dt>Shipping</dt>
-                <dd>{freeShip ? "Free" : `฿${SHIPPING_FEE}`}</dd>
+                <dd>{freeShip ? "Free" : `฿${shipping.fee}`}</dd>
               </div>
               <div className="flex justify-between display text-2xl text-carbon pt-3 border-t border-carbon/10 mt-3">
                 <dt>Total</dt>

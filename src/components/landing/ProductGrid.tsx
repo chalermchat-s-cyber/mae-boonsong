@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ProductCard } from "./ProductCard";
 import {
+  SUBSCRIPTION_INTERVALS,
   type Category,
   type CategoryDef,
   type Product,
@@ -20,9 +21,11 @@ const SORTS: { id: SortOrder; label: string }[] = [
 export function ProductGrid({
   products,
   categories,
+  subscriptionIntervals = SUBSCRIPTION_INTERVALS,
 }: {
   products: Product[];
   categories: CategoryDef[];
+  subscriptionIntervals?: typeof SUBSCRIPTION_INTERVALS;
 }) {
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [sort, setSort] = useState<SortOrder>("popular");
@@ -119,7 +122,11 @@ export function ProductGrid({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-16 md:gap-x-8 md:gap-y-20">
             {items.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                subscriptionIntervals={subscriptionIntervals}
+              />
             ))}
           </div>
         )}

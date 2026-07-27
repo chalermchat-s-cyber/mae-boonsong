@@ -1,24 +1,27 @@
 import { NextResponse } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
+import type { SubscriptionInterval } from "@/app/products-data";
 import { orderInclude, presentOrder } from "@/lib/order-presenter";
 import { prisma } from "@/lib/prisma";
+import {
+  configuredSubscriptionIntervals,
+  getStoreConfiguration,
+} from "@/lib/store-configuration";
 import { createClient } from "@/lib/supabase/server";
 
-const SHIPPING_FEE = 80;
-const SHIPPING_FREE_OVER = 800;
-const INTERVALS = {
-  "one-time": { weeks: null, discount: 0 },
-  "4w": { weeks: 4, discount: 0.12 },
-  "6w": { weeks: 6, discount: 0.1 },
-  "8w": { weeks: 8, discount: 0.08 },
+const INTERVAL_WEEKS: Record<SubscriptionInterval, number | null> = {
+  "one-time": null,
+  "4w": 4,
+  "6w": 6,
+  "8w": 8,
 } as const;
 
 type CheckoutLine = {
   productId: string;
   variantId: string;
   quantity: number;
-  subscription: keyof typeof INTERVALS;
+  subscription: SubscriptionInterval;
 };
 
 class CheckoutError extends Error {
@@ -83,6 +86,16 @@ export async function POST(req: Request) {
   });
 
   try {
+    const storeConfiguration = await getStoreConfiguration();
+    const intervals = new Map(
+      configuredSubscriptionIntervals(storeConfiguration).map((interval) => [
+        interval.id,
+        {
+          weeks: INTERVAL_WEEKS[interval.id],
+          discount: interval.discount,
+        },
+      ]),
+    );
     const order = await prisma.$transaction(
       async (tx) => {
         let subtotal = 0;
@@ -102,7 +115,8 @@ export async function POST(req: Request) {
 
         for (const raw of rawLines) {
           const quantity = Math.floor(Number(raw.quantity));
-          const interval = INTERVALS[raw.subscription] ?? INTERVALS["one-time"];
+          const interval =
+            intervals.get(raw.subscription) ?? intervals.get("one-time")!;
           if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
             throw new CheckoutError("invalid quantity");
           }
@@ -189,7 +203,9 @@ export async function POST(req: Request) {
         const discount = subscriptionDiscount + promoDiscount;
         const afterDiscount = subtotal - discount;
         const shipping =
-          afterDiscount >= SHIPPING_FREE_OVER ? 0 : SHIPPING_FEE;
+          afterDiscount >= storeConfiguration.shipping.freeOver
+            ? 0
+            : storeConfiguration.shipping.fee;
         const total = afterDiscount + shipping;
         const orderNumber = `PT-${new Date()
           .toISOString()

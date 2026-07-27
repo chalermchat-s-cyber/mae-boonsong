@@ -10,20 +10,67 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { SUBSCRIPTION_INTERVALS } from "../../products-data";
+import type { StoreConfiguration } from "@/lib/store-configuration";
 import type { PaymentSettings, StorefrontSettings } from "../_data";
 
-function Field({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  suffix,
+  type = "text",
+}: {
+  label: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  suffix?: string;
+  type?: "text" | "email" | "tel" | "number";
+}) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-xs font-medium text-stone">{label}</span>
       <div className="flex items-center gap-2">
-        <input
-          defaultValue={value}
-          className="h-9 w-full rounded-md border border-carbon/15 bg-bone px-3 text-sm outline-none focus:border-rust/50"
+        <Input
+          type={type}
+          min={type === "number" ? 0 : undefined}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
         />
         {suffix && <span className="shrink-0 text-sm text-stone">{suffix}</span>}
       </div>
+    </label>
+  );
+}
+
+/**
+ * Keeps the original compact discount row while allowing the percentage to be
+ * edited inline.
+ */
+function DiscountField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between rounded-md bg-bone px-3 py-2.5 text-sm">
+      <span className="text-carbon">{label}</span>
+      <span className="flex items-center gap-1 font-medium text-rust">
+        ลด
+        <Input
+          type="number"
+          min={0}
+          max={90}
+          value={value}
+          aria-label={`${label} discount percentage`}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-6 w-12 border-0 bg-transparent px-1 text-right text-rust shadow-none focus-visible:ring-1"
+        />
+        %
+      </span>
     </label>
   );
 }
@@ -42,6 +89,205 @@ function Card({
       <p className="eyebrow mb-4 text-stone">{title}</p>
       {children}
     </div>
+  );
+}
+
+/**
+ * Edits the store identity, shipping rules, and subscription discounts used by
+ * both the storefront preview and the server-side checkout calculation.
+ */
+function StoreConfigurationCards() {
+  const [config, setConfig] = React.useState<StoreConfiguration | null>(null);
+  const [savingSection, setSavingSection] = React.useState<
+    "store" | "shipping" | "subscription" | null
+  >(null);
+  const [message, setMessage] = React.useState<{
+    section: "store" | "shipping" | "subscription" | "load";
+    text: string;
+  } | null>(null);
+
+  React.useEffect(() => {
+    void fetch("/api/admin/settings/store")
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error || "โหลดตั้งค่าร้านไม่สำเร็จ");
+        return data as StoreConfiguration;
+      })
+      .then(setConfig)
+      .catch((error: unknown) =>
+        setMessage({
+          section: "load",
+          text:
+            error instanceof Error
+              ? error.message
+              : "โหลดตั้งค่าร้านไม่สำเร็จ",
+        }),
+      );
+  }, []);
+
+  const save = async (
+    section: "store" | "shipping" | "subscription",
+  ) => {
+    if (!config) return;
+    setSavingSection(section);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/settings/store", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section,
+          value:
+            section === "store"
+              ? config.store
+              : section === "shipping"
+                ? config.shipping
+                : config.subscriptionDiscounts,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || "บันทึกตั้งค่าร้านไม่สำเร็จ");
+      }
+      setConfig(data as StoreConfiguration);
+      setMessage({ section, text: "บันทึกแล้ว" });
+    } catch (error) {
+      setMessage({
+        section,
+        text:
+          error instanceof Error
+            ? error.message
+            : "บันทึกตั้งค่าร้านไม่สำเร็จ",
+      });
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  if (!config) {
+    return (
+      <>
+        <Skeleton className="h-72 rounded-lg" />
+        <Skeleton className="h-72 rounded-lg" />
+        {message?.section === "load" && (
+          <p role="alert" className="text-sm text-destructive lg:col-span-2">
+            {message.text}
+          </p>
+        )}
+      </>
+    );
+  }
+
+  const setStore = (key: keyof StoreConfiguration["store"], value: string) =>
+    setConfig((current) =>
+      current
+        ? { ...current, store: { ...current.store, [key]: value } }
+        : current,
+    );
+  const setShipping = (
+    key: keyof StoreConfiguration["shipping"],
+    value: string | number,
+  ) =>
+    setConfig((current) =>
+      current
+        ? { ...current, shipping: { ...current.shipping, [key]: value } }
+        : current,
+    );
+
+  return (
+    <>
+      <Card title="ข้อมูลร้าน">
+        <div className="flex flex-col gap-4">
+          <Field label="ชื่อร้าน" value={config.store.name} onChange={(value) => setStore("name", value)} />
+          <Field label="อีเมลติดต่อ" type="email" value={config.store.email} onChange={(value) => setStore("email", value)} />
+          <Field label="เบอร์โทร" type="tel" value={config.store.phone} onChange={(value) => setStore("phone", value)} />
+          <div className="flex items-center justify-end gap-3">
+            {message?.section === "store" && (
+              <span className="text-xs text-stone">{message.text}</span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => save("store")}
+              disabled={savingSection !== null}
+            >
+              {savingSection === "store" && (
+                <Loader2 className="animate-spin" aria-hidden />
+              )}
+              บันทึกข้อมูลร้าน
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="การจัดส่ง">
+        <div className="flex flex-col gap-4">
+          <Field label="ค่าส่งมาตรฐาน" type="number" value={config.shipping.fee} suffix="บาท" onChange={(value) => setShipping("fee", Math.max(0, Number(value) || 0))} />
+          <Field label="ส่งฟรีเมื่อยอดเกิน" type="number" value={config.shipping.freeOver} suffix="บาท" onChange={(value) => setShipping("freeOver", Math.max(0, Number(value) || 0))} />
+          <Field label="ระยะเวลาจัดส่ง" value={config.shipping.estimate} suffix="วัน" onChange={(value) => setShipping("estimate", value)} />
+          <div className="flex items-center justify-end gap-3">
+            {message?.section === "shipping" && (
+              <span className="text-xs text-stone">{message.text}</span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => save("shipping")}
+              disabled={savingSection !== null}
+            >
+              {savingSection === "shipping" && (
+                <Loader2 className="animate-spin" aria-hidden />
+              )}
+              บันทึกการจัดส่ง
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="ส่วนลดสมาชิกรายรอบ">
+        <div className="flex flex-col gap-2">
+          {(["4w", "6w", "8w"] as const).map((interval) => (
+            <DiscountField
+              key={interval}
+              label={`ทุก ${interval.replace("w", "")} สัปดาห์`}
+              value={Math.round(config.subscriptionDiscounts[interval] * 100)}
+              onChange={(value) =>
+                setConfig((current) =>
+                  current
+                    ? {
+                        ...current,
+                        subscriptionDiscounts: {
+                          ...current.subscriptionDiscounts,
+                          [interval]: Math.min(
+                            0.9,
+                            Math.max(0, (Number(value) || 0) / 100),
+                          ),
+                        },
+                      }
+                    : current,
+                )
+              }
+            />
+          ))}
+          <div className="mt-2 flex items-center justify-end gap-3">
+            {message?.section === "subscription" && (
+              <span className="text-xs text-stone">{message.text}</span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => save("subscription")}
+              disabled={savingSection !== null}
+            >
+              {savingSection === "subscription" && (
+                <Loader2 className="animate-spin" aria-hidden />
+              )}
+              บันทึกส่วนลด
+            </Button>
+          </div>
+        </div>
+      </Card>
+    </>
   );
 }
 
@@ -491,32 +737,7 @@ export default function AdminSettings() {
       <PageHead eyebrow="Configuration" title="ตั้งค่าร้าน" />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="ข้อมูลร้าน">
-          <div className="space-y-4">
-            <Field label="ชื่อร้าน" value="PETTO" />
-            <Field label="อีเมลติดต่อ" value="hello@petto.uplifttech.dev" />
-            <Field label="เบอร์โทร" value="093-130-4223" />
-          </div>
-        </Card>
-
-        <Card title="การจัดส่ง">
-          <div className="space-y-4">
-            <Field label="ค่าส่งมาตรฐาน" value="60" suffix="บาท" />
-            <Field label="ส่งฟรีเมื่อยอดเกิน" value="1000" suffix="บาท" />
-            <Field label="ระยะเวลาจัดส่ง" value="1–2" suffix="วัน" />
-          </div>
-        </Card>
-
-        <Card title="ส่วนลดสมาชิกรายรอบ">
-          <div className="space-y-2">
-            {SUBSCRIPTION_INTERVALS.filter((s) => s.discount > 0).map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-md bg-bone px-3 py-2.5 text-sm">
-                <span className="text-carbon">{s.th}</span>
-                <span className="font-medium text-rust">ลด {Math.round(s.discount * 100)}%</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <StoreConfigurationCards />
 
         <Card title="การชำระเงิน (ไม่ผ่าน gateway)">
           <PaymentCard />

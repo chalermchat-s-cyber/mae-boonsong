@@ -63,10 +63,12 @@ const keyOf = (l: CartLine) =>
 
 export function CartProvider({
   products = PRODUCTS,
+  subscriptionIntervals = SUBSCRIPTION_INTERVALS,
   children,
 }: {
   /** แคตตาล็อกจาก server (store) — fallback เป็น seed ตอนไม่มีคนส่งมา */
   products?: Product[];
+  subscriptionIntervals?: typeof SUBSCRIPTION_INTERVALS;
   children: ReactNode;
 }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -99,7 +101,7 @@ export function CartProvider({
         if (!product) return null;
         const variant = product.variants.find((v) => v.id === line.variantId);
         if (!variant) return null;
-        const interval = SUBSCRIPTION_INTERVALS.find(
+        const interval = subscriptionIntervals.find(
           (i) => i.id === line.subscription,
         );
         const discountPct = interval?.discount ?? 0;
@@ -153,7 +155,7 @@ export function CartProvider({
         ),
       clear: () => setLines([]),
     };
-  }, [lines, isOpen, products]);
+  }, [lines, isOpen, products, subscriptionIntervals]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

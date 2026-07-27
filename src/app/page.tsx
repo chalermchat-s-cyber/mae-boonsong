@@ -8,6 +8,11 @@ import { CartDrawer } from "@/components/landing/CartDrawer";
 import { CartProvider } from "@/lib/cart-context";
 import { store } from "@/lib/admin-store";
 import { getStorefrontCatalog } from "@/lib/storefront-catalog";
+import {
+  configuredSubscriptionIntervals,
+  getStoreConfiguration,
+  type StoreConfiguration,
+} from "@/lib/store-configuration";
 import { PRODUCTS, SHOP, type Product } from "./products-data";
 
 // อ่าน toggle ของ section จาก settings ทุก request — ปิดจากหลังบ้านแล้วเห็นผลทันที
@@ -15,16 +20,19 @@ export const dynamic = "force-dynamic";
 
 const SITE = "https://petto.uplifttech.dev";
 
-const storeJsonLd = (products: Product[]) => ({
+const storeJsonLd = (
+  products: Product[],
+  configuration: StoreConfiguration,
+) => ({
   "@context": "https://schema.org",
   "@type": "PetStore",
-  name: "PETTO — Bangkok dog-food atelier",
+  name: `${configuration.store.name} — Bangkok dog-food atelier`,
   description:
     "Bangkok dog-food atelier. Eight recipes — kibble, wet, treats, chews. Subscribe and save 12%.",
   url: SITE,
   image: `${SITE}${products[0]?.image ?? PRODUCTS[0].image}`,
-  telephone: "+66-2-712-4480",
-  email: "hello@petto.uplifttech.dev",
+  email: configuration.store.email,
+  telephone: configuration.store.phone,
   priceRange: "฿฿",
   address: {
     "@type": "PostalAddress",
@@ -42,7 +50,7 @@ const storeJsonLd = (products: Product[]) => ({
   },
   hasOfferCatalog: {
     "@type": "OfferCatalog",
-    name: "PETTO range",
+    name: `${configuration.store.name} range`,
     itemListElement: products.slice(0, 4).map((p, i) => ({
       "@type": "Offer",
       position: i + 1,
@@ -68,21 +76,37 @@ export default async function HomePage() {
   // Section toggles + เนื้อหา + แคตตาล็อกสินค้า มาจากหลังบ้านทั้งหมด
   // (Hero + ตารางสินค้าเป็นแกน ปิดไม่ได้)
   const { showFeedCalculator, showAtelier, atelier } = store().storefront;
-  const { products, categories } = await getStorefrontCatalog();
+  const [{ products, categories }, storeConfiguration] = await Promise.all([
+    getStorefrontCatalog(),
+    getStoreConfiguration(),
+  ]);
+  const subscriptionIntervals =
+    configuredSubscriptionIntervals(storeConfiguration);
   return (
-    <CartProvider products={products}>
+    <CartProvider
+      products={products}
+      subscriptionIntervals={subscriptionIntervals}
+    >
       <script type="application/ld+json" suppressHydrationWarning>
-        {JSON.stringify(storeJsonLd(products))}
+        {JSON.stringify(storeJsonLd(products, storeConfiguration))}
       </script>
-      <Navbar showFeedCalc={showFeedCalculator} showAtelier={showAtelier} />
-      <CartDrawer />
+      <Navbar
+        storeName={storeConfiguration.store.name}
+        showFeedCalc={showFeedCalculator}
+        showAtelier={showAtelier}
+      />
+      <CartDrawer shipping={storeConfiguration.shipping} />
       <main id="top">
         <Hero />
         {showFeedCalculator && <FeedCalculator />}
-        <ProductGrid products={products} categories={categories} />
+        <ProductGrid
+          products={products}
+          categories={categories}
+          subscriptionIntervals={subscriptionIntervals}
+        />
         {showAtelier && <Atelier content={atelier} />}
       </main>
-      <Footer />
+      <Footer configuration={storeConfiguration} />
     </CartProvider>
   );
 }

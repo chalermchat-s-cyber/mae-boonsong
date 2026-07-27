@@ -12,9 +12,11 @@ const NAV = [
 ];
 
 export function Navbar({
+  storeName = "PETTO",
   showFeedCalc = true,
   showAtelier = true,
 }: {
+  storeName?: string;
   /** ซ่อนลิงก์ของ section ที่ถูกปิดจากหน้า ตั้งค่า → หน้าร้าน */
   showFeedCalc?: boolean;
   showAtelier?: boolean;
@@ -49,10 +51,10 @@ export function Navbar({
           <Link
             href="#top"
             className="group flex items-center gap-3"
-            aria-label="PETTO — home"
+            aria-label={`${storeName} — home`}
           >
             <PettoMark className="h-7 w-7 text-carbon" />
-            <span className="display text-xl text-carbon">PETTO</span>
+            <span className="display text-xl text-carbon">{storeName}</span>
           </Link>
 
           <ul className="hidden md:flex items-center gap-10">

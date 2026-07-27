@@ -1,28 +1,48 @@
 import { NextResponse } from "next/server";
 
-import { store } from "@/lib/admin-store";
-import type { StorefrontSettings } from "@/app/admin/_data";
+import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { prisma } from "@/lib/prisma";
+import {
+  getStorefrontSettings,
+  parseStorefrontSettings,
+  STOREFRONT_SETTINGS_KEY,
+} from "@/lib/storefront-settings";
 
-/** GET /api/admin/settings/storefront — which optional landing sections are on. */
+function apiError(error: unknown) {
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  console.error("storefront settings failed", error);
+  return NextResponse.json(
+    { error: "Unable to process storefront settings." },
+    { status: 500 },
+  );
+}
+
+/** Returns the persisted Feed Calculator and Atelier configuration. */
 export async function GET() {
-  return NextResponse.json(store().storefront);
+  try {
+    await requirePermission("settings.read");
+    return NextResponse.json(await getStorefrontSettings());
+  } catch (error) {
+    return apiError(error);
+  }
 }
 
 /**
- * PATCH /api/admin/settings/storefront — toggle sections and/or edit the
- * Atelier story content. Accepts a partial body.
+ * Persists Feed Calculator visibility, Atelier visibility, and Atelier copy.
  */
 export async function PATCH(req: Request) {
-  const body = (await req.json()) as Partial<StorefrontSettings>;
-  const storefront = store().storefront;
-  if (typeof body.showFeedCalculator === "boolean") {
-    storefront.showFeedCalculator = body.showFeedCalculator;
+  try {
+    await requirePermission("settings.manage");
+    const settings = parseStorefrontSettings(await req.json());
+    await prisma.storeSetting.upsert({
+      where: { key: STOREFRONT_SETTINGS_KEY },
+      create: { key: STOREFRONT_SETTINGS_KEY, value: settings },
+      update: { value: settings },
+    });
+    return NextResponse.json(settings);
+  } catch (error) {
+    return apiError(error);
   }
-  if (typeof body.showAtelier === "boolean") {
-    storefront.showAtelier = body.showAtelier;
-  }
-  if (body.atelier) {
-    storefront.atelier = { ...storefront.atelier, ...body.atelier };
-  }
-  return NextResponse.json(storefront);
 }

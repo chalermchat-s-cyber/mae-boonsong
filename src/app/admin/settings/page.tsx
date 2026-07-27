@@ -550,10 +550,17 @@ function StorefrontCard() {
   const [settings, setSettings] = React.useState<StorefrontSettings | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
 
   React.useEffect(() => {
     void fetch("/api/admin/settings/storefront")
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || "โหลดการตั้งค่าหน้าร้านไม่สำเร็จ");
+        }
+        return data;
+      })
       .then(setSettings);
   }, []);
 
@@ -564,14 +571,28 @@ function StorefrontCard() {
     if (!settings) return;
     setSaving(true);
     setSaved(false);
-    const res = await fetch("/api/admin/settings/storefront", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
-    setSettings(await res.json());
-    setSaving(false);
-    setSaved(true);
+    setSaveError("");
+    try {
+      const res = await fetch("/api/admin/settings/storefront", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "บันทึกการตั้งค่าหน้าร้านไม่สำเร็จ");
+      }
+      setSettings(data as StorefrontSettings);
+      setSaved(true);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "บันทึกการตั้งค่าหน้าร้านไม่สำเร็จ",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!settings) {
@@ -716,6 +737,11 @@ function StorefrontCard() {
       )}
 
       <div className="flex items-center justify-end gap-3">
+        {saveError && (
+          <span role="alert" className="text-xs text-destructive">
+            {saveError}
+          </span>
+        )}
         {saved && !saving && (
           <span className="inline-flex items-center gap-1 text-xs text-stone">
             <Check className="size-3.5 text-rust" aria-hidden /> บันทึกแล้ว —

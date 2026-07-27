@@ -6,8 +6,8 @@ import { Atelier } from "@/components/landing/Atelier";
 import { Footer } from "@/components/landing/Footer";
 import { CartDrawer } from "@/components/landing/CartDrawer";
 import { CartProvider } from "@/lib/cart-context";
-import { store } from "@/lib/admin-store";
 import { getStorefrontCatalog } from "@/lib/storefront-catalog";
+import { getStorefrontSettings } from "@/lib/storefront-settings";
 import {
   configuredSubscriptionIntervals,
   getStoreConfiguration,
@@ -75,11 +75,16 @@ const storeJsonLd = (
 export default async function HomePage() {
   // Section toggles + เนื้อหา + แคตตาล็อกสินค้า มาจากหลังบ้านทั้งหมด
   // (Hero + ตารางสินค้าเป็นแกน ปิดไม่ได้)
-  const { showFeedCalculator, showAtelier, atelier } = store().storefront;
-  const [{ products, categories }, storeConfiguration] = await Promise.all([
+  const [
+    { products, categories },
+    storeConfiguration,
+    storefrontSettings,
+  ] = await Promise.all([
     getStorefrontCatalog(),
     getStoreConfiguration(),
+    getStorefrontSettings(),
   ]);
+  const { showFeedCalculator, showAtelier, atelier } = storefrontSettings;
   const subscriptionIntervals =
     configuredSubscriptionIntervals(storeConfiguration);
   return (

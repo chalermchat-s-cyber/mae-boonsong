@@ -79,7 +79,7 @@ export async function updateSession(request: NextRequest) {
       (role) => role && adminRoles.has(role),
     )
       ? "/admin"
-      : "/profile";
+      : "/";
     destination.search = "";
     return NextResponse.redirect(destination);
   }

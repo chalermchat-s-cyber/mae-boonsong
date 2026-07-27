@@ -50,7 +50,7 @@ export default function SignInPage() {
     router.replace(
       [...roles].some((role) => role && adminRoles.has(role))
         ? "/admin"
-        : "/profile",
+        : "/",
     );
     router.refresh();
   };

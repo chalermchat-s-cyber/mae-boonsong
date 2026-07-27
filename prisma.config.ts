@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 config({ path: ".env.local" });
 config();
@@ -10,6 +10,12 @@ export default defineConfig({
     path: "prisma/schema/migrations",
   },
   datasource: {
-    url: env("DIRECT_URL"),
+    // `prisma generate` runs during Vercel's dependency installation and does
+    // not connect to the database. Keep generation available before deployment
+    // secrets are injected; migrate commands still use the real URL locally.
+    url:
+      process.env.DIRECT_URL ??
+      process.env.DATABASE_URL ??
+      "postgresql://build:build@localhost:5432/build",
   },
 });

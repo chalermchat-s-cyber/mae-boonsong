@@ -12,6 +12,7 @@ screenshots
 .onboard
 .agents/
 .claude/
+.claude
 skills-lock.json
 # demo uploads (media center) — local only
 public/uploads/*

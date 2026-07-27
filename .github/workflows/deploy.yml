@@ -13,10 +13,8 @@ name: Deploy petto (production · Vercel)
 # runs against main.
 
 on:
-  # TODO(first-run): arm auto-deploy after the first workflow_dispatch run is
-  # verified green (tag pushed + footer shows the new vX.Y.Z):
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       bump:

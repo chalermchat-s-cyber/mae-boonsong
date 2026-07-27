@@ -182,16 +182,29 @@ export default function AdminStock() {
   const [rows, setRows] = React.useState<StockRow[]>([]);
   const [categories, setCategories] = React.useState<CategoryDef[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState("");
 
   React.useEffect(() => {
     void Promise.all([
-      fetch("/api/admin/stock").then((res) => res.json()),
-      fetch("/api/admin/categories").then((res) => res.json()),
-    ]).then(([data, cats]: [StockRow[], CategoryDef[]]) => {
-      setRows(data);
-      setCategories(cats);
-      setLoading(false);
-    });
+      fetch("/api/admin/stock").then(async (res) => {
+        if (!res.ok) throw new Error("โหลดรายการ Inventory ไม่สำเร็จ");
+        return res.json() as Promise<StockRow[]>;
+      }),
+      fetch("/api/admin/categories").then(async (res) => {
+        if (!res.ok) throw new Error("โหลดหมวดสินค้าไม่สำเร็จ");
+        return res.json() as Promise<CategoryDef[]>;
+      }),
+    ])
+      .then(([data, cats]) => {
+        setRows(data);
+        setCategories(cats);
+      })
+      .catch((error: unknown) => {
+        setLoadError(
+          error instanceof Error ? error.message : "โหลดข้อมูลไม่สำเร็จ",
+        );
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const catLabel = React.useCallback(
@@ -214,6 +227,8 @@ export default function AdminStock() {
   const [type, setType] = React.useState<MovementType>("in");
   const [qty, setQty] = React.useState("");
   const [note, setNote] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   const openMovement = (t: StockRow[], clear?: () => void) => {
@@ -221,6 +236,7 @@ export default function AdminStock() {
     setType("in");
     setQty("");
     setNote("");
+    setSaveError("");
     setTargets(t);
     setHistory(null);
     if (t.length === 1) {
@@ -232,19 +248,49 @@ export default function AdminStock() {
 
   const saveMovement = async () => {
     if (!targets) return;
-    const res = await fetch("/api/admin/stock/movements", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        keys: targets.map((t) => t.key),
-        type,
-        qty: Number(qty) || 0,
-        note,
-      }),
-    });
-    setRows(await res.json());
-    clearSelectionRef.current?.();
-    setTargets(null);
+    const quantity = Number(qty);
+    if (
+      !Number.isInteger(quantity) ||
+      (type === "count" ? quantity < 0 : quantity <= 0)
+    ) {
+      setSaveError(
+        type === "count"
+          ? "กรอกยอดนับจริงเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป"
+          : "กรอกจำนวนเต็มที่มากกว่า 0",
+      );
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      const res = await fetch("/api/admin/stock/movements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          keys: targets.map((t) => t.key),
+          type,
+          qty: quantity,
+          note,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data?.error === "invalid movement"
+            ? "ข้อมูลการเคลื่อนไหวไม่ถูกต้อง"
+            : data?.error || "บันทึกสต๊อกไม่สำเร็จ",
+        );
+      }
+      setRows(data as StockRow[]);
+      clearSelectionRef.current?.();
+      setTargets(null);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "บันทึกสต๊อกไม่สำเร็จ",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const lowCount = rows.filter((r) => r.stock <= LOW_STOCK).length;
@@ -307,6 +353,11 @@ export default function AdminStock() {
           </BulkActionBar>
         )}
       />
+      {loadError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {loadError}
+        </p>
+      )}
 
       <FormDialog
         open={targets != null}
@@ -324,6 +375,7 @@ export default function AdminStock() {
             : `บันทึกรายการเดียวกันให้ ${targets?.length ?? 0} SKU ที่เลือก`
         }
         onSave={saveMovement}
+        saving={saving}
         saveLabel="บันทึกรายการ"
         scrollable={Boolean(single)}
       >
@@ -372,6 +424,11 @@ export default function AdminStock() {
               placeholder="เช่น รับล็อตผลิต #L-0718 / ถุงชำรุด"
             />
           </div>
+          {saveError && (
+            <p role="alert" className="text-sm text-destructive">
+              {saveError}
+            </p>
+          )}
 
           {single && (
             <div className="space-y-1.5">

@@ -125,28 +125,16 @@ export async function PATCH(req: Request, { params }: Params) {
             },
           });
         } else {
-          const created = await tx.productVariant.create({
+          await tx.productVariant.create({
             data: {
               productId: id,
               externalId: variant.id,
               name: variant.name,
               detail: variant.detail,
               price: variant.price,
-              stockOnHand: variant.stock,
+              stockOnHand: 0,
             },
           });
-          if (variant.stock > 0) {
-            await tx.stockMovement.create({
-              data: {
-                productId: id,
-                variantId: created.id,
-                quantity: variant.stock,
-                movementType: "in",
-                note: "Initial stock from variant creation",
-                createdBy: auth.userId,
-              },
-            });
-          }
         }
       }
       if (removed.length) {

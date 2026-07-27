@@ -7,8 +7,9 @@ export async function GET() {
   try {
     await requirePermission("stock.read");
     const variants = await prisma.productVariant.findMany({
+      where: { active: true, product: { active: true } },
       include: { product: true, _count: { select: { movements: true } } },
-      orderBy: [{ productId: "asc" }, { name: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { name: "asc" }],
     });
     return NextResponse.json(
       variants.map((variant) => {

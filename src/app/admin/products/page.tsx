@@ -65,16 +65,15 @@ const priceRange = (p: Product): string => {
   return min === max ? `฿${thb(min)}` : `฿${thb(min)}–${thb(max)}`;
 };
 
-/** แถว variant ในฟอร์ม — id มีเฉพาะตัวที่มาจากของเดิม (คงสต๊อกไว้ฝั่ง API) */
+/** แถว variant ในฟอร์ม — stock จัดการแยกที่หน้า Inventory เท่านั้น */
 type VariantForm = {
   id?: string;
   name: string;
   detail: string;
   price: string;
-  stock: string; // ยอดตั้งต้น — มีผลเฉพาะตัวใหม่/ตอนสร้างสินค้า
 };
 
-const EMPTY_VARIANT: VariantForm = { name: "", detail: "", price: "", stock: "0" };
+const EMPTY_VARIANT: VariantForm = { name: "", detail: "", price: "" };
 
 type ProductForm = {
   name: string;
@@ -345,7 +344,6 @@ export default function AdminProducts() {
         name: v.name,
         detail: v.detail ?? "",
         price: String(v.price),
-        stock: String(v.stock),
       })),
       sizeChoice: p.storefrontOptions?.sizeChoice ?? true,
       subscriptionChoice: p.storefrontOptions?.subscriptionChoice ?? true,
@@ -394,7 +392,6 @@ export default function AdminProducts() {
             name: v.name,
             detail: v.detail,
             price: Number(v.price) || 0,
-            stock: Number(v.stock) || 0,
           })),
         storefrontOptions: {
           sizeChoice: form.sizeChoice,
@@ -771,13 +768,13 @@ export default function AdminProducts() {
           <div className="space-y-2">
             <Label>ตัวเลือกสินค้า (variants)</Label>
             <p className="text-xs text-stone">
-              จะเป็นขนาดถุง ไซซ์ แพ็ค หรือรสชาติก็ได้ — ราคา/สต๊อกแยกต่อตัวเลือก
-              {editing && " · สต๊อกของตัวเดิมแก้ผ่านหน้า สต๊อก เท่านั้น"}
+              จะเป็นขนาดถุง ไซซ์ แพ็ค หรือรสชาติก็ได้ — เมื่อบันทึกแล้ว
+              ตัวเลือกจะปรากฏในหน้า Inventory ด้วยยอดเริ่มต้น 0
             </p>
             {form.variants.map((v, i) => (
               <div
                 key={v.id ?? `new-${i}`}
-                className="grid grid-cols-[1fr_1fr_5.5rem_5rem_2rem] items-center gap-2 rounded-md border border-carbon/10 bg-bone p-2"
+                className="grid grid-cols-[1fr_1fr_5.5rem_2rem] items-center gap-2 rounded-md border border-carbon/10 bg-bone p-2"
               >
                 <Input
                   aria-label="ชื่อตัวเลือก"
@@ -798,20 +795,6 @@ export default function AdminProducts() {
                   value={v.price}
                   placeholder="ราคา"
                   onChange={(e) => setVariant(i, { price: e.target.value })}
-                />
-                <Input
-                  aria-label="สต๊อกตั้งต้น"
-                  type="number"
-                  min={0}
-                  value={v.stock}
-                  placeholder="สต๊อก"
-                  disabled={Boolean(editing && v.id)}
-                  title={
-                    editing && v.id
-                      ? "สต๊อกของตัวเดิมแก้ผ่านหน้า สต๊อก"
-                      : "สต๊อกตั้งต้น"
-                  }
-                  onChange={(e) => setVariant(i, { stock: e.target.value })}
                 />
                 <button
                   type="button"

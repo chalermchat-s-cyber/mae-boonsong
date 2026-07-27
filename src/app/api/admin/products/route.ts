@@ -29,8 +29,8 @@ export async function GET() {
 }
 
 /**
- * Creates a product, its variants, initial stock ledger entries, and an audit
- * event in one transaction. Subsequent stock changes must use the stock API.
+ * Creates a product and its variants at zero stock. Inventory is managed only
+ * through the stock ledger API.
  */
 export async function POST(req: Request) {
   try {
@@ -105,25 +105,12 @@ export async function POST(req: Request) {
               name: variant.name,
               detail: variant.detail,
               price: variant.price,
-              stockOnHand: variant.stock,
+              stockOnHand: 0,
             })),
           },
         },
         include: productInclude,
       });
-      const stocked = created.variants.filter((variant) => variant.stockOnHand > 0);
-      if (stocked.length) {
-        await tx.stockMovement.createMany({
-          data: stocked.map((variant) => ({
-            productId: created.id,
-            variantId: variant.id,
-            quantity: variant.stockOnHand,
-            movementType: "in",
-            note: "Initial stock from product creation",
-            createdBy: auth.userId,
-          })),
-        });
-      }
       await tx.adminAuditLog.create({
         data: {
           actorId: auth.userId,

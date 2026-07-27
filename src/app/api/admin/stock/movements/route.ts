@@ -12,8 +12,9 @@ function splitKey(key: string) {
 
 async function stockRows() {
   const variants = await prisma.productVariant.findMany({
+    where: { active: true, product: { active: true } },
     include: { product: true, _count: { select: { movements: true } } },
-    orderBy: [{ productId: "asc" }, { name: "asc" }],
+    orderBy: [{ createdAt: "desc" }, { name: "asc" }],
   });
   return variants.map((variant) => {
     const data = variant.product.data as {
@@ -78,9 +79,21 @@ export async function POST(req: Request) {
     const auth = await requirePermission("stock.adjust");
     const body = await req.json();
     const type = String(body.type);
-    const qty = Math.floor(Number(body.qty));
-    const keys: string[] = Array.isArray(body.keys) ? body.keys.map(String) : [];
-    if (!["in", "out", "count"].includes(type) || qty < 0 || keys.length === 0) {
+    const rawQty = Number(body.qty);
+    const qty = Math.floor(rawQty);
+    const keys = Array.isArray(body.keys)
+      ? [...new Set<string>(body.keys.map(String).filter(Boolean))]
+      : [];
+    const invalidQuantity =
+      !Number.isFinite(rawQty) ||
+      !Number.isInteger(rawQty) ||
+      (type === "count" ? qty < 0 : qty <= 0);
+    if (
+      !["in", "out", "count"].includes(type) ||
+      invalidQuantity ||
+      keys.length === 0 ||
+      keys.length > 100
+    ) {
       return NextResponse.json({ error: "invalid movement" }, { status: 400 });
     }
     await prisma.$transaction(async (tx) => {

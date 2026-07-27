@@ -137,6 +137,15 @@ export default function SignInPage() {
             </Button>
           </form>
 
+          <p className="mt-3 text-center text-sm">
+            <Link
+              href="/forgot-password"
+              className="font-medium text-rust underline-offset-4 hover:underline"
+            >
+              ลืมรหัสผ่าน?
+            </Link>
+          </p>
+
           <p className="mt-5 text-center text-sm text-stone">
             ยังไม่มีบัญชี?{" "}
             <Link

@@ -67,23 +67,31 @@ export async function sendAccountInvite(input: {
       input.mode === "recovery"
         ? "มีการขอลิงก์ตั้งรหัสผ่านใหม่สำหรับบัญชี PETTO ของคุณ"
         : "คุณได้รับเชิญให้เข้าใช้งานระบบ PETTO",
-      `ตั้งรหัสผ่านและเปิดใช้งานบัญชี: ${input.actionLink}`,
+      `${
+        input.mode === "recovery"
+          ? "ตั้งรหัสผ่านใหม่"
+          : "ตั้งรหัสผ่านและเปิดใช้งานบัญชี"
+      }: ${input.actionLink}`,
       "",
       "หากคุณไม่ได้คาดว่าจะได้รับอีเมลนี้ สามารถละเว้นได้",
     ].join("\n"),
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171512">
         <p style="letter-spacing:.18em;color:#b85f37">PETTO</p>
-        <h1 style="font-size:24px">ตั้งรหัสผ่านเพื่อเข้าใช้งาน</h1>
+        <h1 style="font-size:24px">${
+          input.mode === "recovery"
+            ? "ตั้งรหัสผ่านใหม่"
+            : "ตั้งรหัสผ่านเพื่อเข้าใช้งาน"
+        }</h1>
         <p>สวัสดี ${safeName}</p>
         <p>${
           input.mode === "recovery"
             ? "มีการขอลิงก์ตั้งรหัสผ่านใหม่สำหรับบัญชี PETTO ของคุณ"
             : "คุณได้รับเชิญให้เข้าใช้งานระบบ PETTO"
-        } กดปุ่มด้านล่างเพื่อตั้งรหัสผ่านและเปิดใช้งานบัญชี</p>
+        } กดปุ่มด้านล่างเพื่อตั้งรหัสผ่านใหม่</p>
         <p style="margin:28px 0">
           <a href="${safeLink}" style="background:#171512;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">
-            ตั้งรหัสผ่าน
+            ${input.mode === "recovery" ? "ตั้งรหัสผ่านใหม่" : "ตั้งรหัสผ่าน"}
           </a>
         </p>
         <p style="font-size:12px;color:#777">หากคุณไม่ได้คาดว่าจะได้รับอีเมลนี้ สามารถละเว้นได้</p>

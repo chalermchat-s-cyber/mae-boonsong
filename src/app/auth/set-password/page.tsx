@@ -16,8 +16,8 @@ export default function SetPasswordPage() {
   const [confirmation, setConfirmation] = React.useState("");
   const [error, setError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  // Invite links must not replace an Admin session that happens to be open in
-  // the same browser. This client keeps the invite session in memory only.
+  // Invite and recovery links must not replace a session that happens to be
+  // open in the same browser. This client keeps the one-time session in memory.
   const supabase = React.useMemo(
     () =>
       createIsolatedClient(
@@ -35,7 +35,7 @@ export default function SetPasswordPage() {
   );
 
   React.useEffect(() => {
-    async function initializeInviteSession() {
+    async function initializePasswordSession() {
       const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const linkError = params.get("error_description");
       if (linkError) {
@@ -52,7 +52,7 @@ export default function SetPasswordPage() {
           refresh_token: refreshToken,
         });
         if (sessionError) {
-          setError("ลิงก์เชิญไม่ถูกต้องหรือหมดอายุแล้ว");
+          setError("ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือหมดอายุแล้ว");
           setState("invalid");
           return;
         }
@@ -61,14 +61,14 @@ export default function SetPasswordPage() {
 
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
-        setError("ไม่พบ session สำหรับตั้งรหัสผ่าน กรุณาขอลิงก์เชิญใหม่");
+        setError("ไม่พบ session สำหรับตั้งรหัสผ่าน กรุณาขอลิงก์ใหม่");
         setState("invalid");
         return;
       }
       setState("ready");
     }
 
-    void initializeInviteSession();
+    void initializePasswordSession();
   }, [supabase]);
 
   async function submit(event: React.FormEvent) {
@@ -104,7 +104,7 @@ export default function SetPasswordPage() {
         {state === "checking" ? (
           <div className="grid min-h-48 place-items-center text-sm text-stone">
             <Loader2 className="size-5 animate-spin" aria-hidden />
-            <span>กำลังตรวจสอบลิงก์เชิญ...</span>
+            <span>กำลังตรวจสอบลิงก์ตั้งรหัสผ่าน...</span>
           </div>
         ) : state === "complete" ? (
           <div className="space-y-5 pt-5">
@@ -121,7 +121,7 @@ export default function SetPasswordPage() {
           </div>
         ) : state === "invalid" ? (
           <div className="space-y-5 pt-5">
-            <h1 className="text-2xl font-semibold">เปิดลิงก์เชิญไม่ได้</h1>
+            <h1 className="text-2xl font-semibold">เปิดลิงก์ตั้งรหัสผ่านไม่ได้</h1>
             <p role="alert" className="text-sm text-red-600">
               {error}
             </p>

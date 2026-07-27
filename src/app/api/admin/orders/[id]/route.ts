@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import type { OrderStatus } from "@/generated/prisma/client";
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
-import { orderInclude, presentOrder } from "@/lib/order-presenter";
+import { orderInclude, presentAdminOrder } from "@/lib/order-presenter";
 import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ id: string }> };
@@ -24,6 +24,11 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
+/**
+ * Moves one order through an allowed status transition.
+ * Approving payment updates the submitted payment record; cancelling restores
+ * inventory; every successful transition appends an order history entry.
+ */
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const auth = await requirePermission("order.update");
@@ -43,7 +48,7 @@ export async function PATCH(req: Request, { params }: Params) {
         where: { id: order.id },
         include: orderInclude,
       });
-      return NextResponse.json(presentOrder(unchanged));
+      return NextResponse.json(await presentAdminOrder(unchanged));
     }
     if (!TRANSITIONS[order.status].includes(nextStatus)) {
       return NextResponse.json(
@@ -116,7 +121,7 @@ export async function PATCH(req: Request, { params }: Params) {
         include: orderInclude,
       });
     });
-    return NextResponse.json(presentOrder(updated));
+    return NextResponse.json(await presentAdminOrder(updated));
   } catch (error) {
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
@@ -125,6 +130,11 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 }
 
+/**
+ * Provides the single-order cancellation endpoint used by the admin UI.
+ * It delegates to PATCH so cancellation validation, inventory restoration, and
+ * status-history logging remain identical across both route methods.
+ */
 export async function DELETE(req: Request, context: Params) {
   return PATCH(
     new Request(req.url, {

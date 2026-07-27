@@ -36,6 +36,11 @@ type PaymentMethods = {
   promptpay: { id: string; accountName: string; qrImage: string | null } | null;
 };
 
+/**
+ * Displays the signed-in customer's account and order history.
+ * Pending orders can load the store's enabled payment methods and submit a
+ * payment slip for administrative review.
+ */
 export default function ProfilePage() {
   const [profile, setProfile] = React.useState<Profile | null>(null);
 
@@ -57,16 +62,28 @@ export default function ProfilePage() {
   const [submitting, setSubmitting] = React.useState(false);
   const slipInputRef = React.useRef<HTMLInputElement>(null);
 
+  /** Opens the payment dialog and loads the currently enabled store methods. */
   const openPay = (o: Order) => {
     setPaying(o);
     setMethod(null);
     setSlip(null);
     setPayError(null);
+    setMethods(null);
     void fetch("/api/payment-methods")
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || "โหลดวิธีชำระเงินไม่สำเร็จ");
+        return data as PaymentMethods;
+      })
       .then((m: PaymentMethods) => {
         setMethods(m);
         setMethod(m.promptpay ? "promptpay" : m.bankTransfer ? "bank" : null);
+      })
+      .catch((error: unknown) => {
+        setMethods({ bankTransfer: null, promptpay: null });
+        setPayError(
+          error instanceof Error ? error.message : "โหลดวิธีชำระเงินไม่สำเร็จ",
+        );
       });
   };
 
@@ -76,6 +93,7 @@ export default function ProfilePage() {
     refresh();
   };
 
+  /** Submits the selected payment method and slip for the current order. */
   const submitPay = async () => {
     if (!paying) return;
     if (!method) {
@@ -90,11 +108,16 @@ export default function ProfilePage() {
     const form = new FormData();
     form.append("method", method);
     form.append("slip", slip);
-    await fetch(`/api/profile/orders/${paying.id}/pay`, {
+    const res = await fetch(`/api/profile/orders/${paying.id}/pay`, {
       method: "POST",
       body: form,
     });
     setSubmitting(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setPayError(body?.error ?? "ส่งหลักฐานการชำระเงินไม่สำเร็จ");
+      return;
+    }
     setPaying(null);
     refresh();
   };
@@ -313,7 +336,19 @@ export default function ProfilePage() {
           </div>
         ) : (
           <div className="space-y-4">
+            {!methods.promptpay && !methods.bankTransfer && (
+              <div className="rounded-md border border-destructive/20 bg-destructive/5 p-4">
+                <p className="text-sm font-medium text-destructive">
+                  ร้านยังไม่ได้เปิดวิธีชำระเงิน
+                </p>
+                <p className="mt-1 text-xs text-stone">
+                  กรุณาติดต่อร้าน หรือให้ผู้ดูแลเปิดใช้งานธนาคาร/PromptPay
+                  ในหน้าตั้งค่าร้าน
+                </p>
+              </div>
+            )}
             {/* วิธีชำระตามที่ร้านเปิดไว้ในตั้งค่า */}
+            {(methods.promptpay || methods.bankTransfer) && (
             <div className="space-y-1.5">
               <Label>เลือกวิธีชำระเงิน</Label>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -349,6 +384,7 @@ export default function ProfilePage() {
                 )}
               </div>
             </div>
+            )}
 
             {/* รายละเอียดตามวิธีที่เลือก */}
             {method === "promptpay" && methods.promptpay && (
@@ -382,6 +418,7 @@ export default function ProfilePage() {
             )}
 
             {/* แนบสลิป */}
+            {(methods.promptpay || methods.bankTransfer) && (
             <div className="space-y-1.5">
               <Label>หลักฐานการชำระเงิน (สลิป)</Label>
               <input
@@ -412,6 +449,7 @@ export default function ProfilePage() {
                 หลังส่งสลิป ร้านจะตรวจสอบและยืนยันการชำระเงินภายใน 24 ชม.
               </p>
             </div>
+            )}
           </div>
         )}
       </FormDialog>

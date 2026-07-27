@@ -50,10 +50,15 @@ function Card({
  * gateway ลูกค้าโอนเองแล้วแนบสลิป แอดมินแก้เลขบัญชี/พร้อมเพย์ได้ที่นี่
  * เก็บจริงผ่าน /api/admin/settings/payment
  */
+/**
+ * Manages the manual bank-transfer and PromptPay methods shown to customers.
+ * Changes are persisted through the protected payment-settings API.
+ */
 function PaymentCard() {
   const [payment, setPayment] = React.useState<PaymentSettings | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
   const [uploadingQr, setUploadingQr] = React.useState(false);
   const qrInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -80,6 +85,7 @@ function PaymentCard() {
     );
 
   // QR ขึ้น media center ก่อน แล้วเก็บ URL ลง settings — กดบันทึกถึงจะ persist
+  /** Uploads a PromptPay QR image and stores its returned media URL locally. */
   const uploadQr = async (file: File | undefined) => {
     if (!file) return;
     setUploadingQr(true);
@@ -91,17 +97,24 @@ function PaymentCard() {
     setUploadingQr(false);
   };
 
+  /** Validates and persists the currently edited payment configuration. */
   const save = async () => {
     if (!payment) return;
     setSaving(true);
     setSaved(false);
+    setSaveError("");
     const res = await fetch("/api/admin/settings/payment", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payment),
     });
-    setPayment(await res.json());
+    const data = await res.json();
     setSaving(false);
+    if (!res.ok) {
+      setSaveError(data?.error || "บันทึกช่องทางชำระเงินไม่สำเร็จ");
+      return;
+    }
+    setPayment(data);
     setSaved(true);
   };
 
@@ -264,6 +277,11 @@ function PaymentCard() {
       </div>
 
       <div className="flex items-center justify-end gap-3">
+        {saveError && (
+          <span role="alert" className="text-xs text-destructive">
+            {saveError}
+          </span>
+        )}
         {saved && !saving && (
           <span className="inline-flex items-center gap-1 text-xs text-stone">
             <Check className="size-3.5 text-rust" aria-hidden /> บันทึกแล้ว

@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
-import { orderInclude, presentOrder } from "@/lib/order-presenter";
+import { orderInclude, presentAdminOrders } from "@/lib/order-presenter";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * Returns all orders for the admin table, newest first.
+ * Private payment-slip paths are converted to short-lived signed URLs only
+ * after the caller passes the `order.read` permission check.
+ */
 export async function GET() {
   try {
     await requirePermission("order.read");
@@ -11,7 +16,7 @@ export async function GET() {
       include: orderInclude,
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json(orders.map(presentOrder));
+    return NextResponse.json(await presentAdminOrders(orders));
   } catch (error) {
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
@@ -20,6 +25,11 @@ export async function GET() {
   }
 }
 
+/**
+ * Cancels the selected cancellable orders as a bulk operation.
+ * Each order item is returned to inventory, a stock movement is recorded, and
+ * an append-only cancellation entry is added to the order status history.
+ */
 export async function DELETE(req: Request) {
   try {
     const auth = await requirePermission("order.update");

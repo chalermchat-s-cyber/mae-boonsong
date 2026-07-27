@@ -11,6 +11,11 @@ const SHIPPING_FEE = 80;
 
 type Step = "cart" | "checkout";
 
+/**
+ * Provides the cart and delivery checkout flow for the storefront.
+ * Client totals are previews only; the checkout API recalculates and validates
+ * prices, promotions, and inventory before creating an order.
+ */
 export function CartDrawer() {
   const router = useRouter();
   const {
@@ -60,6 +65,7 @@ export function CartDrawer() {
 
   const subscriberItems = items.filter((i) => i.line.subscription !== "one-time");
 
+  /** Validates a promotion code and updates the checkout price preview. */
   const applyPromo = async () => {
     const code = promoInput.trim();
     if (!code) return;
@@ -79,11 +85,12 @@ export function CartDrawer() {
     setPromo({ code: data.code, discount: data.discount });
   };
 
+  /** Sends cart and delivery data to the transactional checkout endpoint. */
   const submitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const res = await fetch("/api/orders", {
+    const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

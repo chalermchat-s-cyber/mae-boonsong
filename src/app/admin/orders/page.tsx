@@ -172,6 +172,10 @@ const FILTERS: DataTableFilter<Order>[] = [
   },
 ];
 
+/**
+ * Displays live orders from the admin API and provides order-detail, status,
+ * payment-review, and cancellation controls.
+ */
 export default function AdminOrders() {
   // Orders live behind /api/admin/orders; status changes and deletes go through the API.
   const [rows, setRows] = React.useState<Order[]>([]);
@@ -198,12 +202,14 @@ export default function AdminOrders() {
   const [pendingDelete, setPendingDelete] = React.useState<Order[] | null>(null);
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
+  /** Opens an order and prepares its current status for editing. */
   const openDetails = (o: Order) => {
     setViewing(o);
     setStatusValue(o.status);
     setStatusNote("");
   };
 
+  /** Persists an allowed status transition and appends its audit note. */
   const saveDetails = async () => {
     if (!viewing) return;
     // The API appends a statusLog entry (who/when/note) — history never rewrites.
@@ -216,6 +222,7 @@ export default function AdminOrders() {
     void refresh();
   };
 
+  /** Cancels selected orders through the API instead of deleting sales history. */
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     await fetch("/api/admin/orders", {

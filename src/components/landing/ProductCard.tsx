@@ -11,6 +11,10 @@ import {
 
 const THB = new Intl.NumberFormat("th-TH");
 
+/**
+ * Renders one live catalogue product with variant and subscription controls.
+ * Out-of-stock variants remain visible for context but cannot be added to cart.
+ */
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
   // per-product toggles จากหลังบ้าน — ปิดแล้วซ่อน choice ทิ้งทั้งบล็อก
@@ -27,6 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   const selectedVariant =
     product.variants.find((v) => v.id === variantId) ?? defaultVariant;
+  const soldOut = selectedVariant.stock <= 0;
   const interval = SUBSCRIPTION_INTERVALS.find((i) => i.id === subscription)!;
   const displayPrice = Math.round(selectedVariant.price * (1 - interval.discount));
 
@@ -103,11 +108,14 @@ export function ProductCard({ product }: { product: Product }) {
                 key={v.id}
                 type="button"
                 onClick={() => setVariantId(v.id)}
+                disabled={v.stock <= 0}
                 aria-pressed={variantId === v.id}
                 className={`btn-tactile px-1 py-2.5 text-[12px] font-medium tabular-nums transition-colors ${
                   variantId === v.id
                     ? "bg-carbon text-bone"
-                    : "text-carbon/65 hover:text-carbon"
+                    : v.stock <= 0
+                      ? "cursor-not-allowed text-carbon/25 line-through"
+                      : "text-carbon/65 hover:text-carbon"
                 } ${i !== product.variants.length - 1 ? "border-r border-carbon/15" : ""}`}
               >
                 {v.name}
@@ -190,10 +198,11 @@ export function ProductCard({ product }: { product: Product }) {
           <button
             type="button"
             onClick={() => add(product.id, selectedVariant.id, subscription)}
+            disabled={soldOut}
             className="btn-tactile inline-flex items-center gap-2 px-4 py-3 bg-carbon text-bone font-mono text-[10px] tracking-[0.25em] uppercase hover:bg-rust transition-colors shrink-0"
             aria-label={`Add ${product.nameEn} to bag`}
           >
-            + Add
+            {soldOut ? "Sold out" : "+ Add"}
           </button>
         </div>
 

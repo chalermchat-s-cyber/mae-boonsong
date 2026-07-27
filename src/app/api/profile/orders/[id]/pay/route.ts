@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { parsePaymentSettings } from "@/lib/commerce-settings";
 import { orderInclude, presentOrder } from "@/lib/order-presenter";
 import { sniffImageBytes } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
@@ -10,6 +11,11 @@ type Params = { params: Promise<{ id: string }> };
 const BUCKET = "payment-slips";
 const MAX_SLIP_SIZE = 5 * 1024 * 1024;
 
+/**
+ * Accepts a payment slip for one order owned by the signed-in customer.
+ * The handler validates the selected payment method and image bytes, uploads
+ * the slip to private storage, then records the payment and status history.
+ */
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const supabase = await createClient();
@@ -47,6 +53,26 @@ export async function POST(req: Request, { params }: Params) {
         : null;
   if (!method) {
     return NextResponse.json({ error: "invalid method" }, { status: 400 });
+  }
+  const paymentSetting = await prisma.storeSetting.findUnique({
+    where: { key: "payment_public" },
+  });
+  const available = parsePaymentSettings(paymentSetting?.value);
+  if (
+    (method === "BANK" &&
+      (!available.bankTransfer.enabled ||
+        !available.bankTransfer.bank.trim() ||
+        !available.bankTransfer.accountNumber.trim() ||
+        !available.bankTransfer.accountName.trim())) ||
+    (method === "PROMPTPAY" &&
+      (!available.promptpay.enabled ||
+        !available.promptpay.id.trim() ||
+        !available.promptpay.accountName.trim()))
+  ) {
+    return NextResponse.json(
+      { error: "วิธีชำระเงินนี้ไม่ได้เปิดใช้งาน" },
+      { status: 409 },
+    );
   }
   const slip = form.get("slip");
   if (!(slip instanceof File) || slip.size === 0) {

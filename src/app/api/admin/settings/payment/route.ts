@@ -14,6 +14,9 @@ function authError(error: unknown) {
   throw error;
 }
 
+/**
+ * Returns the complete payment configuration to an authorized administrator.
+ */
 export async function GET() {
   try {
     await requirePermission("settings.read");
@@ -24,6 +27,10 @@ export async function GET() {
   }
 }
 
+/**
+ * Updates manual payment methods after verifying that every enabled method has
+ * enough account information to be safely displayed to customers.
+ */
 export async function PATCH(req: Request) {
   try {
     await requirePermission("settings.manage");
@@ -35,6 +42,26 @@ export async function PATCH(req: Request) {
     }
     if (body.promptpay) {
       payment.promptpay = { ...payment.promptpay, ...body.promptpay };
+    }
+    if (
+      payment.bankTransfer.enabled &&
+      (!payment.bankTransfer.bank.trim() ||
+        !payment.bankTransfer.accountNumber.trim() ||
+        !payment.bankTransfer.accountName.trim())
+    ) {
+      return NextResponse.json(
+        { error: "กรอกธนาคาร เลขบัญชี และชื่อบัญชีให้ครบก่อนเปิดใช้งาน" },
+        { status: 422 },
+      );
+    }
+    if (
+      payment.promptpay.enabled &&
+      (!payment.promptpay.id.trim() || !payment.promptpay.accountName.trim())
+    ) {
+      return NextResponse.json(
+        { error: "กรอกหมายเลข PromptPay และชื่อบัญชีให้ครบก่อนเปิดใช้งาน" },
+        { status: 422 },
+      );
     }
     await prisma.storeSetting.upsert({
       where: { key: KEY },

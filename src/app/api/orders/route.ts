@@ -41,6 +41,11 @@ function promotionDiscount(data: unknown, base: number): number {
   return amount ? Math.min(base, Number(amount[1])) : 0;
 }
 
+/**
+ * Creates an order for the signed-in customer inside a serializable transaction.
+ * Server-owned prices are recalculated, stock is reserved atomically, promotion
+ * usage is recorded, and auditable stock movements are created with the order.
+ */
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();

@@ -67,8 +67,19 @@ export async function updateSession(request: NextRequest) {
       | undefined;
     const roles = new Set([metadata?.role, ...(metadata?.roles ?? [])]);
     const destination = request.nextUrl.clone();
-    destination.pathname =
-      roles.has("superadmin") || roles.has("admin") ? "/admin" : "/profile";
+    const adminRoles = new Set([
+      "superadmin",
+      "admin",
+      "warehouse",
+      "customer-support",
+      "content-manager",
+      "staff",
+    ]);
+    destination.pathname = [...roles].some(
+      (role) => role && adminRoles.has(role),
+    )
+      ? "/admin"
+      : "/profile";
     destination.search = "";
     return NextResponse.redirect(destination);
   }

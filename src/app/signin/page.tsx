@@ -39,8 +39,18 @@ export default function SignInPage() {
       | { role?: string; roles?: string[] }
       | undefined;
     const roles = new Set([metadata?.role, ...(metadata?.roles ?? [])]);
+    const adminRoles = new Set([
+      "superadmin",
+      "admin",
+      "warehouse",
+      "customer-support",
+      "content-manager",
+      "staff",
+    ]);
     router.replace(
-      roles.has("superadmin") || roles.has("admin") ? "/admin" : "/profile",
+      [...roles].some((role) => role && adminRoles.has(role))
+        ? "/admin"
+        : "/profile",
     );
     router.refresh();
   };
@@ -52,7 +62,7 @@ export default function SignInPage() {
     }
     const { error: authError } = await createClient().auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/profile` },
+      options: { redirectTo: `${window.location.origin}/admin` },
     });
     if (authError) setError(authError.message);
   };

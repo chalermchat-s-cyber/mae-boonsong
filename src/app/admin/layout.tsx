@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/AdminShell";
+import {
+  AuthorizationError,
+  getAuthorizationContext,
+} from "@/lib/auth/authorization";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,12 +19,29 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  let authorization;
+  try {
+    authorization = await getAuthorizationContext();
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      redirect(error.status === 401 ? "/signin?next=/admin" : "/profile");
+    }
+    throw error;
+  }
+  if (
+    !authorization.roles.includes("superadmin") &&
+    !authorization.roles.includes("admin") &&
+    !authorization.permissions.includes("dashboard.read")
+  ) {
+    redirect("/profile");
+  }
+
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   const profile = claims?.sub
     ? await prisma.profile.findUnique({
-        where: { id: claims.sub },
+        where: { id: authorization.userId },
         select: {
           displayName: true,
           email: true,
@@ -49,6 +71,8 @@ export default async function AdminLayout({
           profile?.email ||
           (typeof claims?.email === "string" ? claims.email : "Admin"),
         role: profile?.roles[0]?.role.name || fallbackRole || "Admin",
+        roles: authorization.roles,
+        permissions: authorization.permissions,
       }}
     >
       {children}

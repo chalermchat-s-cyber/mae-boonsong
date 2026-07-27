@@ -34,17 +34,40 @@ const NAV = [
   { href: "/admin/settings", label: "ตั้งค่า", en: "Settings", icon: Settings },
 ];
 
-// TODO(auth): swap for the real session once auth lands — demo shows the owner.
+const NAV_PERMISSION: Record<string, string> = {
+  Dashboard: "dashboard.read",
+  Products: "product.read",
+  Taxonomy: "taxonomy.read",
+  Stock: "stock.read",
+  Orders: "order.read",
+  Customers: "customer.read",
+  Users: "user.read",
+  Media: "media.read",
+  Promotions: "promotion.read",
+  Settings: "settings.read",
+};
+
 export function AdminShell({
   children,
   admin,
 }: {
   children: React.ReactNode;
-  admin: { name: string; role: string };
+  admin: {
+    name: string;
+    role: string;
+    roles: string[];
+    permissions: string[];
+  };
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = React.useState(false);
+  const fullAccess =
+    admin.roles.includes("superadmin") || admin.roles.includes("admin");
+  const navigation = NAV.filter(
+    (item) =>
+      fullAccess || admin.permissions.includes(NAV_PERMISSION[item.en]),
+  );
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
   const signOut = async () => {
@@ -69,7 +92,7 @@ export function AdminShell({
           </Link>
 
           <nav className="flex flex-1 flex-col gap-0.5">
-            {NAV.map((item) => {
+            {navigation.map((item) => {
               const active = isActive(item.href);
               const Icon = item.icon;
               return (
@@ -130,7 +153,7 @@ export function AdminShell({
               <span className="display text-lg text-carbon">PETTO</span>
               <span className="eyebrow text-rust">หลังบ้าน</span>
             </Link>
-            {NAV.map((item) => (
+            {navigation.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

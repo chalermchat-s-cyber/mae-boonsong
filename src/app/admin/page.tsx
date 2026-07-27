@@ -1,100 +1,194 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, TrendingUp, ShoppingBag, Repeat, Receipt } from "lucide-react";
+import {
+  ArrowUpRight,
+  Receipt,
+  Repeat,
+  ShoppingBag,
+  TrendingUp,
+} from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
-import {
-  DASHBOARD_STATS,
-  ORDERS,
-  ORDER_STATUS,
-  REVENUE_7D,
-  thb,
-} from "./_data";
-import { PRODUCTS } from "../products-data";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { DashboardOverview } from "@/lib/dashboard-overview";
 
-const STATS = [
-  { label: "รายได้เดือนนี้", value: `฿${thb(DASHBOARD_STATS.revenueMonth)}`, delta: "+18%", icon: TrendingUp },
-  { label: "ออเดอร์เดือนนี้", value: thb(DASHBOARD_STATS.ordersMonth), delta: "+12%", icon: ShoppingBag },
-  { label: "สมาชิกรายรอบ", value: thb(DASHBOARD_STATS.activeSubscribers), delta: "+24", icon: Repeat },
-  { label: "ยอดเฉลี่ยต่อออเดอร์", value: `฿${thb(DASHBOARD_STATS.aov)}`, delta: "+4%", icon: Receipt },
-];
+const THB = new Intl.NumberFormat("th-TH");
 
+const STATUS = {
+  PENDING: { label: "รอชำระ", tone: "warning" },
+  PAID: { label: "ชำระแล้ว", tone: "info" },
+  PROCESSING: { label: "กำลังจัดเตรียม", tone: "info" },
+  SHIPPED: { label: "จัดส่งแล้ว", tone: "info" },
+  DELIVERED: { label: "สำเร็จ", tone: "success" },
+  CANCELLED: { label: "ยกเลิก", tone: "muted" },
+} as const;
+
+const signed = (value: number, suffix = "%") =>
+  `${value > 0 ? "+" : ""}${value}${suffix}`;
+
+/** Renders the administrator overview from the protected dashboard API. */
 export default function AdminDashboard() {
-  const max = Math.max(...REVENUE_7D);
-  const lowStock = PRODUCTS.flatMap((p) =>
-    p.variants
-      .filter((v) => v.stock <= 40)
-      .map((v) => ({ name: p.nameEn, size: v.name, stock: v.stock })),
-  ).slice(0, 6);
+  const [data, setData] = useState<DashboardOverview | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    void fetch("/api/admin/dashboard")
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body?.error || "โหลดภาพรวมร้านไม่สำเร็จ");
+        }
+        return body as DashboardOverview;
+      })
+      .then(setData)
+      .catch((reason: unknown) =>
+        setError(
+          reason instanceof Error ? reason.message : "โหลดภาพรวมร้านไม่สำเร็จ",
+        ),
+      );
+  }, []);
+
+  if (!data) {
+    return (
+      <>
+        <PageHead eyebrow="Overview" title="ภาพรวมร้าน" />
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-28 rounded-lg" />
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const stats = [
+    {
+      label: "รายได้เดือนนี้",
+      value: `฿${THB.format(data.stats.revenueMonth)}`,
+      delta: signed(data.stats.revenueDelta),
+      icon: TrendingUp,
+    },
+    {
+      label: "ออเดอร์เดือนนี้",
+      value: THB.format(data.stats.ordersMonth),
+      delta: signed(data.stats.ordersDelta),
+      icon: ShoppingBag,
+    },
+    {
+      label: "สมาชิกรายรอบ",
+      value: THB.format(data.stats.activeSubscribers),
+      delta: signed(data.stats.subscriberDelta, ""),
+      icon: Repeat,
+    },
+    {
+      label: "ยอดเฉลี่ยต่อออเดอร์",
+      value: `฿${THB.format(data.stats.aov)}`,
+      delta: signed(data.stats.aovDelta),
+      icon: Receipt,
+    },
+  ];
+  const maxRevenue = Math.max(1, ...data.revenue7d.map((day) => day.revenue));
+  const sevenDayTotal = data.revenue7d.reduce(
+    (total, day) => total + day.revenue,
+    0,
+  );
 
   return (
     <>
       <PageHead eyebrow="Overview" title="ภาพรวมร้าน" />
 
-      {/* stat cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {STATS.map((s) => {
-          const Icon = s.icon;
+        {stats.map((stat) => {
+          const Icon = stat.icon;
           return (
-            <div key={s.label} className="rounded-lg border border-carbon/10 bg-paper p-4">
+            <div
+              key={stat.label}
+              className="rounded-lg border border-carbon/10 bg-paper p-4"
+            >
               <div className="flex items-center justify-between">
-                <Icon className="size-4 text-stone" />
-                <span className="text-xs font-medium text-green-700">{s.delta}</span>
+                <Icon className="size-4 text-stone" aria-hidden />
+                <span className="text-xs font-medium text-green-700">
+                  {stat.delta}
+                </span>
               </div>
-              <p className="display mt-3 text-2xl tracking-tight text-carbon">{s.value}</p>
-              <p className="mt-0.5 text-xs text-stone">{s.label}</p>
+              <p className="display mt-3 text-2xl tracking-tight text-carbon">
+                {stat.value}
+              </p>
+              <p className="mt-0.5 text-xs text-stone">{stat.label}</p>
             </div>
           );
         })}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        {/* revenue chart */}
         <div className="rounded-lg border border-carbon/10 bg-paper p-5">
           <div className="flex items-baseline justify-between">
             <p className="eyebrow text-stone">รายได้ 7 วัน</p>
-            <p className="display text-lg text-carbon">฿{thb(REVENUE_7D.reduce((a, b) => a + b, 0))}</p>
+            <p className="display text-lg text-carbon">
+              ฿{THB.format(sevenDayTotal)}
+            </p>
           </div>
           <div className="mt-5">
             <div className="flex h-40 items-end gap-2">
-              {REVENUE_7D.map((v, i) => (
+              {data.revenue7d.map((day) => (
                 <div
-                  key={i}
+                  key={day.date}
                   className="flex-1 rounded-t-sm bg-rust/80 transition-all hover:bg-rust"
-                  style={{ height: `${(v / max) * 100}%` }}
-                  title={`฿${thb(v)}`}
+                  style={{ height: `${(day.revenue / maxRevenue) * 100}%` }}
+                  title={`฿${THB.format(day.revenue)}`}
                 />
               ))}
             </div>
             <div className="mt-2 flex gap-2">
-              {["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"].map((d, i) => (
-                <span key={i} className="flex-1 text-center text-[0.65rem] text-stone">{d}</span>
+              {data.revenue7d.map((day) => (
+                <span
+                  key={day.date}
+                  className="flex-1 text-center text-[0.65rem] text-stone"
+                >
+                  {day.label}
+                </span>
               ))}
             </div>
           </div>
         </div>
 
-        {/* low stock */}
         <div className="rounded-lg border border-carbon/10 bg-paper p-5">
-          <p className="eyebrow text-stone">สต๊อกใกล้หมด</p>
+          <p className="eyebrow text-stone">สต็อกใกล้หมด</p>
           <ul className="mt-4 divide-y divide-carbon/10">
-            {lowStock.map((it, i) => (
-              <li key={i} className="flex items-center justify-between py-2.5 text-sm">
+            {data.lowStock.map((item) => (
+              <li
+                key={`${item.name}-${item.variant}`}
+                className="flex items-center justify-between py-2.5 text-sm"
+              >
                 <span className="min-w-0 truncate text-carbon">
-                  {it.name} <span className="text-stone">· {it.size}</span>
+                  {item.name}{" "}
+                  <span className="text-stone">· {item.variant}</span>
                 </span>
-                <span className="ml-2 shrink-0 font-medium text-rust">{it.stock} ชิ้น</span>
+                <span className="ml-2 shrink-0 font-medium text-rust">
+                  {item.stock} ชิ้น
+                </span>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      {/* recent orders */}
       <div className="mt-4 rounded-lg border border-carbon/10 bg-paper">
         <div className="flex items-center justify-between px-5 py-4">
           <p className="eyebrow text-stone">ออเดอร์ล่าสุด</p>
-          <Link href="/admin/orders" className="flex items-center gap-1 text-sm text-rust hover:underline">
-            ดูทั้งหมด <ArrowUpRight className="size-3.5" />
+          <Link
+            href="/admin/orders"
+            className="flex items-center gap-1 text-sm text-rust hover:underline"
+          >
+            ดูทั้งหมด <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
         </div>
         <div className="overflow-x-auto">
@@ -109,17 +203,29 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-carbon/[0.07]">
-              {ORDERS.slice(0, 6).map((o) => (
-                <tr key={o.id} className="hover:bg-carbon/[0.02]">
-                  <td className="px-5 py-3 font-mono text-xs text-carbon">{o.id}</td>
-                  <td className="px-3 py-3 text-carbon">{o.customer}</td>
-                  <td className="px-3 py-3 text-stone">{o.date}</td>
-                  <td className="px-3 py-3 text-right tabular-nums text-carbon">฿{thb(o.total)}</td>
-                  <td className="px-5 py-3">
-                    <StatusPill tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].th}</StatusPill>
-                  </td>
-                </tr>
-              ))}
+              {data.recentOrders.map((order) => {
+                const status = STATUS[order.status];
+                return (
+                  <tr
+                    key={order.orderNumber}
+                    className="hover:bg-carbon/[0.02]"
+                  >
+                    <td className="px-5 py-3 font-mono text-xs text-carbon">
+                      {order.orderNumber}
+                    </td>
+                    <td className="px-3 py-3 text-carbon">{order.customer}</td>
+                    <td className="px-3 py-3 text-stone">{order.date}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-carbon">
+                      ฿{THB.format(order.total)}
+                    </td>
+                    <td className="px-5 py-3">
+                      <StatusPill tone={status.tone}>
+                        {status.label}
+                      </StatusPill>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

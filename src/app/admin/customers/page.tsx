@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Repeat, Trash2, Users } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
+import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,6 @@ import {
   type DataTableFilter,
 } from "@/components/ui/data-table";
 import {
-  CUSTOMERS,
   LOGIN_PROVIDER,
   thb,
   type Customer,
@@ -94,16 +94,15 @@ const COLUMNS: ColumnDef<Customer>[] = [
   {
     id: "provider",
     header: "เข้าสู่ระบบผ่าน",
+    align: "center",
     accessor: (c) => LOGIN_PROVIDER[c.provider].th,
-    cell: (c) => {
-      const p = LOGIN_PROVIDER[c.provider];
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/10 px-2.5 py-0.5 text-xs text-carbon">
-          <span className={`size-1.5 rounded-full ${p.dot}`} aria-hidden />
-          {p.th}
-        </span>
-      );
-    },
+    cell: (c) => (
+      <ProviderIcon
+        provider={c.provider}
+        label={LOGIN_PROVIDER[c.provider].th}
+        className="mx-auto"
+      />
+    ),
   },
   {
     id: "lastLogin",
@@ -149,8 +148,34 @@ const FILTERS: DataTableFilter<Customer>[] = [
 ];
 
 export default function AdminCustomers() {
-  // Mock customer list held in state so create/edit/delete demo the real flow.
-  const [rows, setRows] = React.useState<Customer[]>(CUSTOMERS);
+  // Customers live behind /api/admin/customers; mutations go through the API.
+  const [rows, setRows] = React.useState<Customer[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [apiError, setApiError] = React.useState("");
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/admin/customers")
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error ?? "โหลดข้อมูลลูกค้าไม่สำเร็จ");
+        return body;
+      })
+      .then((data) => {
+        setRows(data);
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        setApiError(
+          error instanceof Error ? error.message : "โหลดข้อมูลลูกค้าไม่สำเร็จ",
+        );
+        setLoading(false);
+      });
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Customer | null>(null);
@@ -179,52 +204,76 @@ export default function AdminCustomers() {
     setDialogOpen(true);
   };
 
-  const save = () => {
-    const subscriber = form.subscriber === "sub";
-    if (editing) {
-      setRows((prev) =>
-        prev.map((c) =>
-          c.id === editing.id
-            ? {
-                ...c,
-                name: form.name.trim() || c.name,
-                email: form.email.trim() || c.email,
-                subscriber,
-              }
-            : c,
-        ),
-      );
-    } else {
-      setRows((prev) => [
+  const save = async () => {
+    setSaving(true);
+    setApiError("");
+    try {
+      const response = await fetch(
+        editing ? `/api/admin/customers/${editing.id}` : "/api/admin/customers",
         {
-          id: `c-${Date.now()}`,
-          name: form.name.trim() || "ลูกค้าใหม่",
-          email: form.email.trim() || "customer@example.com",
-          orders: 0,
-          spent: 0,
-          subscriber,
-          joined: new Date().toISOString().slice(0, 10),
-          provider: "email",
-          lastLogin: "—",
-          lastDevice: "ยังไม่เคยเข้าสู่ระบบ",
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            subscriber: form.subscriber === "sub",
+          }),
         },
-        ...prev,
-      ]);
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error ?? "บันทึกลูกค้าไม่สำเร็จ");
+      setDialogOpen(false);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "บันทึกลูกค้าไม่สำเร็จ");
+    } finally {
+      setSaving(false);
     }
-    setDialogOpen(false);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const ids = new Set(pendingDelete.map((c) => c.id));
-    setRows((prev) => prev.filter((c) => !ids.has(c.id)));
-    clearSelectionRef.current?.();
-    setPendingDelete(null);
+    setDeleting(true);
+    setApiError("");
+    try {
+      const response = await fetch("/api/admin/customers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: pendingDelete.map((c) => c.id) }),
+      });
+      const body = await response.json();
+      if (!response.ok && response.status !== 207) {
+        throw new Error(body?.error ?? "ลบลูกค้าไม่สำเร็จ");
+      }
+      if (body.failed?.length) {
+        setApiError(
+          body.failed
+            .map((item: { error: string }) => item.error)
+            .join(" · "),
+        );
+      }
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "ลบลูกค้าไม่สำเร็จ");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <>
       <PageHead eyebrow="People" title="ลูกค้า" />
+
+      {apiError ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {apiError}
+        </p>
+      ) : null}
 
       <DataTable
         columns={COLUMNS}
@@ -240,6 +289,7 @@ export default function AdminCustomers() {
         pageSize={8}
         mobileInfiniteScroll
         selectable
+        loading={loading}
         rowActions={{
           onEdit: openEdit,
           onDelete: (c) => {
@@ -286,6 +336,7 @@ export default function AdminCustomers() {
             : "เพิ่มลูกค้าใหม่เข้าระบบด้วยตนเอง"
         }
         onSave={save}
+        saving={saving}
         saveLabel={editing ? "บันทึก" : "เพิ่มลูกค้า"}
         saveIcon={editing ? undefined : <Plus className="size-4" aria-hidden />}
       >
@@ -341,6 +392,7 @@ export default function AdminCustomers() {
             : `${pendingDelete?.length ?? 0} รายชื่อ`
         }
         onConfirm={confirmDelete}
+        loading={deleting}
       />
     </>
   );

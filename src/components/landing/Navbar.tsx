@@ -11,9 +11,23 @@ const NAV = [
   { href: "#journal", label: "Journal", th: "วารสาร" },
 ];
 
-export function Navbar() {
+export function Navbar({
+  storeName = "PETTO",
+  showFeedCalc = true,
+  showAtelier = true,
+}: {
+  storeName?: string;
+  /** ซ่อนลิงก์ของ section ที่ถูกปิดจากหน้า ตั้งค่า → หน้าร้าน */
+  showFeedCalc?: boolean;
+  showAtelier?: boolean;
+}) {
   const [scrolled, setScrolled] = useState(false);
   const { count, toggle } = useCart();
+  const nav = NAV.filter(
+    (n) =>
+      (n.href !== "#feed-calc" || showFeedCalc) &&
+      (n.href !== "#atelier" || showAtelier),
+  );
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -37,14 +51,14 @@ export function Navbar() {
           <Link
             href="#top"
             className="group flex items-center gap-3"
-            aria-label="PETTO — home"
+            aria-label={`${storeName} — home`}
           >
             <PettoMark className="h-7 w-7 text-carbon" />
-            <span className="display text-xl text-carbon">PETTO</span>
+            <span className="display text-xl text-carbon">{storeName}</span>
           </Link>
 
           <ul className="hidden md:flex items-center gap-10">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.href}>
                 <Link
                   href={n.href}
@@ -61,21 +75,31 @@ export function Navbar() {
             ))}
           </ul>
 
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label="Open cart"
-            className="btn-tactile relative flex items-center gap-2 font-mono text-[11px] tracking-[0.25em] uppercase px-4 py-2.5 border border-carbon/15 text-carbon hover:border-rust hover:text-rust"
-          >
-            <BagIcon className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Bag</span>
-            <span aria-live="polite" className="font-sans tabular-nums">
-              ({count})
-            </span>
-            {count > 0 && (
-              <span className="absolute -top-1 -right-1 size-2 rounded-full bg-rust" />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/profile"
+              aria-label="บัญชีของฉัน"
+              title="บัญชีของฉัน"
+              className="btn-tactile flex items-center justify-center border border-carbon/15 p-2.5 text-carbon hover:border-rust hover:text-rust"
+            >
+              <UserIcon className="w-3.5 h-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label="Open cart"
+              className="btn-tactile relative flex items-center gap-2 font-mono text-[11px] tracking-[0.25em] uppercase px-4 py-2.5 border border-carbon/15 text-carbon hover:border-rust hover:text-rust"
+            >
+              <BagIcon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Bag</span>
+              <span aria-live="polite" className="font-sans tabular-nums">
+                ({count})
+              </span>
+              {count > 0 && (
+                <span className="absolute -top-1 -right-1 size-2 rounded-full bg-rust" />
+              )}
+            </button>
+          </div>
         </nav>
       </div>
     </header>
@@ -98,6 +122,24 @@ function PettoMark({ className }: { className?: string }) {
       {/* simplified petto silhouette */}
       <path d="M5 15 L 7 11 L 11 12 L 13 8 L 16 11 L 19 9 L 22 12 L 25 11 L 27 14 L 27 21 L 22 23 L 19 21 L 16 23 L 13 21 L 8 22 L 5 19 Z" />
       <circle cx="22" cy="14" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+function UserIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="5" r="2.8" />
+      <path d="M2.5 14 A 5.5 5.5 0 0 1 13.5 14" />
     </svg>
   );
 }

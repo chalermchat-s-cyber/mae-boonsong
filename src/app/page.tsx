@@ -6,20 +6,33 @@ import { Atelier } from "@/components/landing/Atelier";
 import { Footer } from "@/components/landing/Footer";
 import { CartDrawer } from "@/components/landing/CartDrawer";
 import { CartProvider } from "@/lib/cart-context";
-import { PRODUCTS, SHOP } from "./products-data";
+import { getStorefrontCatalog } from "@/lib/storefront-catalog";
+import { getStorefrontSettings } from "@/lib/storefront-settings";
+import {
+  configuredSubscriptionIntervals,
+  getStoreConfiguration,
+  type StoreConfiguration,
+} from "@/lib/store-configuration";
+import { PRODUCTS, SHOP, type Product } from "./products-data";
+
+// อ่าน toggle ของ section จาก settings ทุก request — ปิดจากหลังบ้านแล้วเห็นผลทันที
+export const dynamic = "force-dynamic";
 
 const SITE = "https://petto.uplifttech.dev";
 
-const storeJsonLd = {
+const storeJsonLd = (
+  products: Product[],
+  configuration: StoreConfiguration,
+) => ({
   "@context": "https://schema.org",
   "@type": "PetStore",
-  name: "PETTO — Bangkok dog-food atelier",
+  name: `${configuration.store.name} — Bangkok dog-food atelier`,
   description:
     "Bangkok dog-food atelier. Eight recipes — kibble, wet, treats, chews. Subscribe and save 12%.",
   url: SITE,
-  image: `${SITE}${PRODUCTS[0].image}`,
-  telephone: "+66-2-712-4480",
-  email: "hello@petto.uplifttech.dev",
+  image: `${SITE}${products[0]?.image ?? PRODUCTS[0].image}`,
+  email: configuration.store.email,
+  telephone: configuration.store.phone,
   priceRange: "฿฿",
   address: {
     "@type": "PostalAddress",
@@ -37,8 +50,8 @@ const storeJsonLd = {
   },
   hasOfferCatalog: {
     "@type": "OfferCatalog",
-    name: "PETTO range",
-    itemListElement: PRODUCTS.slice(0, 4).map((p, i) => ({
+    name: `${configuration.store.name} range`,
+    itemListElement: products.slice(0, 4).map((p, i) => ({
       "@type": "Offer",
       position: i + 1,
       itemOffered: {
@@ -48,27 +61,57 @@ const storeJsonLd = {
         brand: p.brand,
         category: p.category,
       },
-      price: p.bagSizes[1].price,
+      price: p.variants[Math.min(1, p.variants.length - 1)]?.price ?? 0,
       priceCurrency: "THB",
     })),
   },
-};
+});
 
-export default function HomePage() {
+/**
+ * Renders the public storefront with the live product catalogue from PostgreSQL.
+ * The server fetch keeps product prices and stock aligned with the admin system
+ * before the catalogue is passed to the client-side cart.
+ */
+export default async function HomePage() {
+  // Section toggles + เนื้อหา + แคตตาล็อกสินค้า มาจากหลังบ้านทั้งหมด
+  // (Hero + ตารางสินค้าเป็นแกน ปิดไม่ได้)
+  const [
+    { products, categories },
+    storeConfiguration,
+    storefrontSettings,
+  ] = await Promise.all([
+    getStorefrontCatalog(),
+    getStoreConfiguration(),
+    getStorefrontSettings(),
+  ]);
+  const { showFeedCalculator, showAtelier, atelier } = storefrontSettings;
+  const subscriptionIntervals =
+    configuredSubscriptionIntervals(storeConfiguration);
   return (
-    <CartProvider>
+    <CartProvider
+      products={products}
+      subscriptionIntervals={subscriptionIntervals}
+    >
       <script type="application/ld+json" suppressHydrationWarning>
-        {JSON.stringify(storeJsonLd)}
+        {JSON.stringify(storeJsonLd(products, storeConfiguration))}
       </script>
-      <Navbar />
-      <CartDrawer />
+      <Navbar
+        storeName={storeConfiguration.store.name}
+        showFeedCalc={showFeedCalculator}
+        showAtelier={showAtelier}
+      />
+      <CartDrawer shipping={storeConfiguration.shipping} />
       <main id="top">
         <Hero />
-        <FeedCalculator />
-        <ProductGrid />
-        <Atelier />
+        {showFeedCalculator && <FeedCalculator />}
+        <ProductGrid
+          products={products}
+          categories={categories}
+          subscriptionIntervals={subscriptionIntervals}
+        />
+        {showAtelier && <Atelier content={atelier} />}
       </main>
-      <Footer />
+      <Footer configuration={storeConfiguration} />
     </CartProvider>
   );
 }

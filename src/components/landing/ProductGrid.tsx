@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { ProductCard } from "./ProductCard";
 import {
-  CATEGORIES,
-  PRODUCTS,
+  SUBSCRIPTION_INTERVALS,
   type Category,
+  type CategoryDef,
+  type Product,
 } from "@/app/products-data";
 
 type CategoryFilter = "all" | Category;
@@ -17,15 +18,24 @@ const SORTS: { id: SortOrder; label: string }[] = [
   { id: "price-desc", label: "Price ↓" },
 ];
 
-export function ProductGrid() {
+export function ProductGrid({
+  products,
+  categories,
+  subscriptionIntervals = SUBSCRIPTION_INTERVALS,
+}: {
+  products: Product[];
+  categories: CategoryDef[];
+  subscriptionIntervals?: typeof SUBSCRIPTION_INTERVALS;
+}) {
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [sort, setSort] = useState<SortOrder>("popular");
 
   const items = useMemo(() => {
-    let r = PRODUCTS.filter((p) =>
+    let r = products.filter((p) =>
       category === "all" ? true : p.category === category,
     );
-    const midPrice = (p: typeof PRODUCTS[number]) => p.bagSizes[1].price;
+    const midPrice = (p: Product) =>
+      p.variants[Math.min(1, p.variants.length - 1)]?.price ?? 0;
     r = [...r].sort((a, b) => {
       switch (sort) {
         case "price-asc":
@@ -38,7 +48,7 @@ export function ProductGrid() {
       }
     });
     return r;
-  }, [category, sort]);
+  }, [products, category, sort]);
 
   return (
     <section
@@ -70,7 +80,7 @@ export function ProductGrid() {
               label="All"
               th="ทั้งหมด"
             />
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <FilterPill
                 key={c.id}
                 active={category === c.id}
@@ -100,7 +110,7 @@ export function ProductGrid() {
         </div>
 
         <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-carbon/45 mb-8">
-          Showing {items.length} of {PRODUCTS.length}
+          Showing {items.length} of {products.length}
         </p>
 
         {items.length === 0 ? (
@@ -112,7 +122,11 @@ export function ProductGrid() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-16 md:gap-x-8 md:gap-y-20">
             {items.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                subscriptionIntervals={subscriptionIntervals}
+              />
             ))}
           </div>
         )}

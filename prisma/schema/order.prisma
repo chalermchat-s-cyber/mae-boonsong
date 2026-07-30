@@ -1,0 +1,74 @@
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+model Order {
+  id                 BigInt               @id @default(autoincrement())
+  orderNumber        String               @unique @map("order_number")
+  customerId         String               @map("customer_id") @db.Uuid
+  status             OrderStatus          @default(PENDING)
+  currency           String               @default("THB")
+  subtotal           Int
+  discount           Int                  @default(0)
+  promoCode          String?              @map("promo_code")
+  shipping           Int                  @default(0)
+  total              Int
+  subscription       Boolean              @default(false)
+  subscriptionId     String?              @map("subscription_id") @db.Uuid
+  delivery           Json
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customer           Profile              @relation(fields: [customerId], references: [id])
+  items              OrderItem[]
+  payments           Payment[]
+  statusHistory      OrderStatusHistory[]
+  redemption         PromotionRedemption?
+  subscriptionRecord Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([subscriptionId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   BigInt         @id @default(autoincrement())
+  orderId              BigInt         @map("order_id")
+  productId            String         @map("product_id")
+  variantId            String         @map("variant_id") @db.Uuid
+  name                 String
+  image                String
+  quantity             Int
+  unitPrice            Int            @map("unit_price")
+  originalUnitPrice    Int            @map("original_unit_price")
+  subscriptionInterval Int?           @map("subscription_interval")
+  snapshot             Json           @default("{}")
+  order                Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product              Product        @relation(fields: [productId], references: [id])
+  variant              ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@index([productId, variantId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        BigInt      @id @default(autoincrement())
+  orderId   BigInt      @map("order_id")
+  status    OrderStatus
+  actorId   String?     @map("actor_id") @db.Uuid
+  actorName String      @map("actor_name")
+  note      String?
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}

@@ -77,9 +77,8 @@ Dashboard, สินค้า, ออเดอร์, ลูกค้า, โป
 
 ```
 petto/
-├── .github/workflows/deploy.yml   # GHA → Vercel prod + version tag + GitHub Release
+├── .github/workflows/deploy.yml   # GHA → Vercel prod + version tag + GitHub Release (ทุก step inline ใน yml)
 ├── scripts/
-│   ├── deploy.sh                  # Vercel deploy + auto-bump vX.Y.Z (upliftcontrolversion)
 │   ├── screenshot.mjs             # visual QA — full-page/section/mobile
 │   └── screen.mjs                 # visual QA แบบเร็ว
 ├── public/
@@ -126,24 +125,23 @@ petto/
 | `--rust` / `--rust-dim` | ≈ `#C76B3F` / `#9D5530` | accent burnt-orange + hover |
 
 - **Light-only โดยตั้งใจ** — "retail vibe is daylight" (ไม่มี dark theme)
+- **รายละเอียดเต็ม + เหตุผลการออกแบบ**: [docs/design.md](docs/design.md)
 - **ฟอนต์**: Plus Jakarta Sans คุม hierarchy ทั้งหมดด้วย weight · LINE Seed Sans TH สำหรับภาษาไทย (local woff2) · Outfit เป็น mono/label — **ไม่ใช้ italic display serif** (จงใจแหกไลน์แบรนด์ VEYRA/MOTORE/PRIM)
 - Animation tokens: `--animate-fade-in-up`, `--animate-marquee`
 
 ## Deploy & Release (GHA → Vercel)
 
+> 📖 **คู่มือฉบับละเอียด** — pipeline นี้คืออะไร ทำงานยังไงทีละขั้น และตั้งค่าใช้งานเองตั้งแต่ศูนย์ (สร้าง repo, `vercel link`, token/secrets, first run, ผูกโดเมน, rollback, troubleshooting) อยู่ที่ **[docs/DEPLOY.md](docs/DEPLOY.md)**
+
 > ⚠️ **ห้าม deploy มือ** — ทุก deploy วิ่งผ่าน GitHub Actions (Jenkins ถูก retire ทั้ง org แล้ว ไฟล์ `Jenkinsfile` ในรีโปเป็น tombstone เฉย ๆ) และ **deploy จาก `main` เท่านั้น** ตาม branch gate `feature → dev → main`
 
-Pipeline: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) รันบน self-hosted runner (`[self-hosted, linux, arm64, uplift-deploy]`) → typecheck gate → build บน runner (bake `NEXT_PUBLIC_APP_VERSION`) → `vercel deploy --prebuilt --prod` → **push tag `vX.Y.Z`เฉพาะเมื่อ deploy สำเร็จ** → **publish GitHub Release** จาก tag อัตโนมัติ → smoke test ที่โดเมนจริง
+Pipeline: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) — **ทุก step เขียน inline ใน yml** (ไม่มี wrapper script) รันบน self-hosted runner (`[self-hosted, linux, arm64, uplift-deploy]`) → typecheck gate → compute version → build บน runner (bake `NEXT_PUBLIC_APP_VERSION`) → `vercel deploy --prebuilt --prod` → **push tag `vX.Y.Z` เฉพาะเมื่อ deploy สำเร็จ** → **publish GitHub Release** จาก tag อัตโนมัติ → smoke test ที่โดเมนจริง
 
 **Version contract (upliftcontrolversion):** git tag `vX.Y.Z` คือ source of truth ของสิ่งที่ deploy — auto-bump ทุก deploy (`patch` เป็น default, เลือก `minor`/`major` ตอนสั่งรัน) เลขเวอร์ชันถูก bake เข้า bundle และโชว์ที่ footer ของเว็บ
 
 ```bash
-# สั่ง deploy จาก GHA (ครั้งแรกต้องเป็น workflow_dispatch เสมอ)
+# สั่ง deploy (ครั้งแรกต้องเป็น workflow_dispatch เสมอ)
 gh workflow run deploy.yml -R uplift-technology-company-limited/petto -f bump=patch
-
-# หรือรันจากเครื่อง (ต้องมี VERCEL_TOKEN ใน .env — ดู .env.example)
-./scripts/deploy.sh deploy
-BUMP=minor ./scripts/deploy.sh deploy
 ```
 
 ### Bootstrap checklist (ยังเหลือก่อน deploy ครั้งแรกได้จริง)
@@ -170,4 +168,4 @@ BUMP=minor ./scripts/deploy.sh deploy
 
 - **Internal Uplift project** — © Uplift Technology Co., Ltd. · All rights reserved (ยังไม่ได้เลือกไฟล์ LICENSE อย่างเป็นทางการ)
 - **LINE Seed Sans TH** ใน `public/fonts/LINESeedSans/` เป็นฟอนต์ลิขสิทธิ์ของ LINE Corporation — ใช้ภายใน org เท่านั้น ห้าม redistribute
-- คำแนะนำสำหรับ Claude Code / เอเจนต์อยู่ใน [CLAUDE.md](CLAUDE.md)
+- คำแนะนำสำหรับ Claude Code / เอเจนต์อยู่ใน [CLAUDE.md](CLAUDE.md) · design system ฉบับละเอียดอยู่ใน [docs/design.md](docs/design.md)

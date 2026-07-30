@@ -1,7 +1,8 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Package,
@@ -9,32 +10,80 @@ import {
   ReceiptText,
   Users,
   UserCog,
+  Images,
   Tag,
+  Tags,
   Settings,
   ArrowUpRight,
+  LogOut,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/admin", label: "ภาพรวม", en: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "สินค้า", en: "Products", icon: Package },
+  { href: "/admin/taxonomy", label: "หมวดหมู่", en: "Taxonomy", icon: Tags },
   { href: "/admin/stock", label: "สต๊อก", en: "Stock", icon: Boxes },
   { href: "/admin/orders", label: "ออเดอร์", en: "Orders", icon: ReceiptText },
   { href: "/admin/customers", label: "ลูกค้า", en: "Customers", icon: Users },
   { href: "/admin/users", label: "ผู้ใช้", en: "Users", icon: UserCog },
+  { href: "/admin/media", label: "มีเดีย", en: "Media", icon: Images },
   { href: "/admin/promotions", label: "โปรโมชัน", en: "Promotions", icon: Tag },
   { href: "/admin/settings", label: "ตั้งค่า", en: "Settings", icon: Settings },
 ];
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+const NAV_PERMISSION: Record<string, string> = {
+  Dashboard: "dashboard.read",
+  Products: "product.read",
+  Taxonomy: "taxonomy.read",
+  Stock: "stock.read",
+  Orders: "order.read",
+  Customers: "customer.read",
+  Users: "user.read",
+  Media: "media.read",
+  Promotions: "promotion.read",
+  Settings: "settings.read",
+};
+
+export function AdminShell({
+  children,
+  admin,
+}: {
+  children: React.ReactNode;
+  admin: {
+    name: string;
+    role: string;
+    roles: string[];
+    permissions: string[];
+  };
+}) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = React.useState(false);
+  const fullAccess =
+    admin.roles.includes("superadmin") || admin.roles.includes("admin");
+  const navigation = NAV.filter(
+    (item) =>
+      fullAccess || admin.permissions.includes(NAV_PERMISSION[item.en]),
+  );
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const signOut = async () => {
+    setSigningOut(true);
+    const { error } = await createClient().auth.signOut({ scope: "local" });
+    if (error) {
+      setSigningOut(false);
+      return;
+    }
+    router.replace("/signin");
+    router.refresh();
+  };
 
   return (
     <div className="min-h-[100dvh] bg-bone text-carbon">
-      <div className="mx-auto flex max-w-[1500px]">
+      <div className="flex">
         {/* ── sidebar (desktop) ── */}
         <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 flex-col border-r border-carbon/10 bg-paper px-4 py-6 lg:flex">
           <Link href="/admin" className="mb-8 flex items-baseline gap-2 px-2">
@@ -43,7 +92,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="flex flex-1 flex-col gap-0.5">
-            {NAV.map((item) => {
+            {navigation.map((item) => {
               const active = isActive(item.href);
               const Icon = item.icon;
               return (
@@ -71,6 +120,29 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             ดูหน้าร้าน
             <ArrowUpRight className="size-4" />
           </Link>
+
+          {/* ── admin profile ── */}
+          <div className="mt-3 flex items-center gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5">
+            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-carbon text-xs font-bold text-bone">
+              {admin.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-carbon">
+                {admin.name}
+              </p>
+              <p className="truncate text-xs text-stone">{admin.role}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              disabled={signingOut}
+              title="ออกจากระบบ"
+              aria-label="ออกจากระบบ"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-stone transition-colors hover:bg-carbon/[0.05] hover:text-rust disabled:cursor-wait disabled:opacity-50"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
         </aside>
 
         {/* ── main ── */}
@@ -81,7 +153,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="display text-lg text-carbon">PETTO</span>
               <span className="eyebrow text-rust">หลังบ้าน</span>
             </Link>
-            {NAV.map((item) => (
+            {navigation.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

@@ -1,23 +1,24 @@
 name: Deploy petto (production · Vercel)
 
-# Vercel deploy on the self-hosted org runner + upliftcontrolversion tag bump.
-# The runner builds with NEXT_PUBLIC_APP_VERSION baked in, deploys the prebuilt
-# output to Vercel production, pushes the vX.Y.Z tag ONLY on success, then
-# publishes a GitHub Release from that tag. The heavy lifting lives in
-# scripts/deploy.sh, so a GHA deploy is identical to a manual
-# `VERCEL_TOKEN=… ./scripts/deploy.sh deploy`.
+# FULL deploy pipeline on the self-hosted org runner + upliftcontrolversion
+# version contract, all steps inline in this workflow (explicit-steps style —
+# no scripts/deploy.sh wrapper): typecheck gate → prisma migrate deploy against
+# Supabase (migrations run ONLY here, never from a laptop) → compute vX.Y.Z →
+# build with the version baked in → vercel deploy --prebuilt --prod → push the
+# tag ONLY on success → publish a GitHub Release from the tag → smoke test the
+# deployment URL.
 #
-# Secrets: VERCEL_TOKEN is inherited from the org (uplift-technology-company-limited,
-# ALL repos). VERCEL_ORG_ID / VERCEL_PROJECT_ID are per-repo (from .vercel/project.json).
+# Secrets: VERCEL_TOKEN is a REPO secret (George account team george-2e42 —
+# overrides the org-level token of the same name). VERCEL_ORG_ID /
+# VERCEL_PROJECT_ID are per-repo (from .vercel/project.json). DATABASE_URL /
+# DIRECT_URL point at the Supabase project (org georgezero1122).
 #
 # Branch gate: feature → dev → main → deploy from main. This workflow only ever
 # runs against main.
 
 on:
-  # TODO(first-run): arm auto-deploy after the first workflow_dispatch run is
-  # verified green (tag pushed + footer shows the new vX.Y.Z):
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       bump:
@@ -37,12 +38,28 @@ jobs:
     timeout-minutes: 20
 
     permissions:
-      contents: write # deploy.sh auto-bumps + pushes the vX.Y.Z release tag + publishes the Release
+      contents: write # push the vX.Y.Z release tag + publish the GitHub Release
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}          # inherited from the ORG
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # App runtime env — `vercel build` runs on this runner, not on Vercel, so
+      # it never sees Vercel Dashboard project env vars. Inject from GitHub
+      # secrets instead (repo or org level).
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      SMTP_FROM_NAME: ${{ secrets.SMTP_FROM_NAME }}
 
     steps:
       - name: Checkout
@@ -59,6 +76,11 @@ jobs:
             exit 1
           fi
 
+      - name: Setup Bun (canary)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: canary # project runs on bun canary — keep in sync with CLAUDE.md
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -69,17 +91,83 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
-      - name: Deploy (scripts/deploy.sh)
+      - name: Prisma migrate deploy (Supabase)
+        # Applies pending migrations in prisma/schema/migrations to the
+        # production DB via DIRECT_URL before the app that expects them ships.
+        # Idempotent — a no-op when the schema is already up to date.
+        run: bun run db:deploy
+
+      - name: Compute release version
+        id: ver
         env:
           BUMP: ${{ github.event.inputs.bump }}
-          GH_TOKEN: ${{ github.token }} # publish_release → GitHub Release from the new tag
-        run: ./scripts/deploy.sh deploy
+        run: |
+          git fetch --tags --quiet origin || true
+          # sort -V = global highest semver; `git describe` is topology-nearest
+          # and can pick a lower base → non-monotonic version.
+          LATEST=$(git tag --list 'v*' | sort -V | tail -n1)
+          LATEST=${LATEST:-v0.0.0}
+          IFS='.' read -r MAJ MIN PAT <<< "${LATEST#v}"
+          case "$BUMP" in
+            major) MAJ=$((MAJ+1)); MIN=0; PAT=0 ;;
+            minor) MIN=$((MIN+1)); PAT=0 ;;
+            *)     PAT=$((PAT+1)) ;;   # default patch (also push:main with no input)
+          esac
+          TAG="v$MAJ.$MIN.$PAT"
+          while git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; do PAT=$((PAT+1)); TAG="v$MAJ.$MIN.$PAT"; done
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Version: $TAG (bump=${BUMP:-patch})"
+
+      - name: Pull Vercel project settings (production)
+        run: bunx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build on the runner (version baked in)
+        env:
+          NEXT_PUBLIC_APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: bunx vercel@latest build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy prebuilt to production
+        id: deploy
+        run: |
+          URL=$(bunx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL"
+
+      - name: Push release tag (only after a successful deploy)
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          git config user.name  "uplift-deploy"
+          git config user.email "deploy@uplifttech.co"
+          git tag -a "$TAG" -m "$TAG — automated Vercel deploy"
+          git push origin "$TAG"
+
+      - name: Publish GitHub Release (best-effort)
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # curl, not `gh` — the self-hosted runner has no gh CLI. Never fails
+          # the deploy; a missed Release can be backfilled from the tag.
+          curl -sf -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/releases" \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"generate_release_notes\":true}" >/dev/null \
+            && echo "Published Release $TAG" \
+            || echo "::warning::Could not publish Release $TAG (non-fatal)"
 
       - name: Smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
+          # Hit the deployment URL vercel just printed — works before any
+          # custom domain (petto.uplifttech.dev) is wired up.
           for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" https://petto.uplifttech.dev/ || echo 000)
-            echo "attempt $i → HTTP $code"
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$DEPLOY_URL" || echo 000)
+            echo "attempt $i → $DEPLOY_URL HTTP $code"
             if [ "$code" = "200" ]; then exit 0; fi
             sleep 8
           done

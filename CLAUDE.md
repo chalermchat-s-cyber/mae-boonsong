@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Package manager: **bun** (see `bun.lock`). Use `bun install` / `bunx`.
+Package manager: **bun — canary channel** (see `bun.lock`). Use `bun install` / `bunx`. This project deliberately runs on bun canary (≥ 1.4.0-canary; trialing the new runtime — ~18% faster cold `next build` measured here). Local: `bun upgrade --canary`. CI pins the same channel via `oven-sh/setup-bun` with `bun-version: canary` in the deploy workflow — keep the two in sync. If canary breaks, `bun upgrade --stable` locally and flip the workflow pin back.
 
 ```bash
 bun install              # install deps
@@ -57,4 +57,4 @@ Next.js **16** App Router + React **19** + Tailwind **v4**. PETTO dog-food e-com
 
 ## Deploy
 
-Deploys go to **Vercel via GitHub Actions** ([.github/workflows/deploy.yml](.github/workflows/deploy.yml) → `scripts/deploy.sh`), running on the self-hosted org runner. Each successful deploy auto-bumps a `vX.Y.Z` git tag (baked into the bundle as `NEXT_PUBLIC_APP_VERSION`, shown in the footer) and publishes a GitHub Release from that tag. Deploy from `main` only (`feature → dev → main` gate); first run of a newly-wired workflow is always a manual `workflow_dispatch`. Never deploy manually outside `scripts/deploy.sh`. The `Jenkinsfile` is a dead tombstone — Jenkins was retired org-wide 2026-07-09; don't resurrect it.
+Deploys go to **Vercel via GitHub Actions** ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)), running on the self-hosted org runner. All deploy steps live **inline in the workflow yml** (explicit-steps style — no `scripts/deploy.sh` wrapper; this repo's owner prefers it that way). Each successful deploy auto-bumps a `vX.Y.Z` git tag (baked into the bundle as `NEXT_PUBLIC_APP_VERSION`, shown in the footer) and publishes a GitHub Release from that tag. Deploy from `main` only (`feature → dev → main` gate); first run of a newly-wired workflow is always a manual `workflow_dispatch`. Never deploy manually. The `Jenkinsfile` is a dead tombstone — Jenkins was retired org-wide 2026-07-09; don't resurrect it.

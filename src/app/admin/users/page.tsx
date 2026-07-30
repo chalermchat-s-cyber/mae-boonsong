@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2, UserCog } from "lucide-react";
+import { Loader2, Mail, Plus, Trash2, UserCog } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
+import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,6 @@ import {
   type DataTableFilter,
 } from "@/components/ui/data-table";
 import {
-  USERS,
   USER_ROLE,
   LOGIN_PROVIDER,
   type AdminUser,
@@ -38,6 +38,8 @@ type UserForm = {
   email: string;
   role: UserRole;
   status: UserStatus;
+  password: string;
+  confirmPassword: string;
 };
 
 const EMPTY_FORM: UserForm = {
@@ -45,6 +47,8 @@ const EMPTY_FORM: UserForm = {
   email: "",
   role: "staff",
   status: "active",
+  password: "",
+  confirmPassword: "",
 };
 
 const COLUMNS: ColumnDef<AdminUser>[] = [
@@ -92,16 +96,15 @@ const COLUMNS: ColumnDef<AdminUser>[] = [
   {
     id: "provider",
     header: "เข้าสู่ระบบผ่าน",
+    align: "center",
     accessor: (u) => LOGIN_PROVIDER[u.provider].th,
-    cell: (u) => {
-      const p = LOGIN_PROVIDER[u.provider];
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-carbon/10 px-2.5 py-0.5 text-xs text-carbon">
-          <span className={`size-1.5 rounded-full ${p.dot}`} aria-hidden />
-          {p.th}
-        </span>
-      );
-    },
+    cell: (u) => (
+      <ProviderIcon
+        provider={u.provider}
+        label={LOGIN_PROVIDER[u.provider].th}
+        className="mx-auto"
+      />
+    ),
   },
   {
     id: "lastLogin",
@@ -157,8 +160,34 @@ const FILTERS: DataTableFilter<AdminUser>[] = [
 ];
 
 export default function AdminUsers() {
-  // Mock account list held in state so create/edit/delete demo the real flow.
-  const [rows, setRows] = React.useState<AdminUser[]>(USERS);
+  // Accounts live behind /api/admin/users; mutations go through the API.
+  const [rows, setRows] = React.useState<AdminUser[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [apiError, setApiError] = React.useState("");
+  const [apiMessage, setApiMessage] = React.useState("");
+  const [resendingId, setResendingId] = React.useState<string | null>(null);
+
+  const refresh = React.useCallback(() => {
+    void fetch("/api/admin/users")
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error ?? "โหลดบัญชีไม่สำเร็จ");
+        return body;
+      })
+      .then((data) => {
+        setRows(data);
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        setApiError(error instanceof Error ? error.message : "โหลดบัญชีไม่สำเร็จ");
+        setLoading(false);
+      });
+  }, []);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AdminUser | null>(null);
@@ -179,55 +208,109 @@ export default function AdminUsers() {
 
   const openEdit = (u: AdminUser) => {
     setEditing(u);
-    setForm({ name: u.name, email: u.email, role: u.role, status: u.status });
+    setForm({
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      status: u.status,
+      password: "",
+      confirmPassword: "",
+    });
     setDialogOpen(true);
   };
 
-  const save = () => {
-    if (editing) {
-      setRows((prev) =>
-        prev.map((u) =>
-          u.id === editing.id
-            ? {
-                ...u,
-                name: form.name.trim() || u.name,
-                email: form.email.trim() || u.email,
-                role: form.role,
-                status: form.status,
-              }
-            : u,
-        ),
-      );
-    } else {
-      setRows((prev) => [
+  const save = async () => {
+    setSaving(true);
+    setApiError("");
+    try {
+      const response = await fetch(
+        editing ? `/api/admin/users/${editing.id}` : "/api/admin/users",
         {
-          id: `u-${Date.now()}`,
-          name: form.name.trim() || "ผู้ใช้ใหม่",
-          email: form.email.trim() || "user@example.com",
-          role: form.role,
-          status: form.status,
-          provider: "email",
-          lastLogin: "—",
-          lastDevice: "ยังไม่เคยเข้าสู่ระบบ",
-          joined: new Date().toISOString().slice(0, 10),
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
         },
-        ...prev,
-      ]);
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error ?? "บันทึกบัญชีไม่สำเร็จ");
+      setDialogOpen(false);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "บันทึกบัญชีไม่สำเร็จ");
+    } finally {
+      setSaving(false);
     }
-    setDialogOpen(false);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const ids = new Set(pendingDelete.map((u) => u.id));
-    setRows((prev) => prev.filter((u) => !ids.has(u.id)));
-    clearSelectionRef.current?.();
-    setPendingDelete(null);
+    setDeleting(true);
+    setApiError("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: pendingDelete.map((u) => u.id) }),
+      });
+      const body = await response.json();
+      if (!response.ok && response.status !== 207) {
+        throw new Error(body?.error ?? "ลบบัญชีไม่สำเร็จ");
+      }
+      if (body.failed?.length) {
+        setApiError(body.failed.map((item: { error: string }) => item.error).join(" · "));
+      }
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+      refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "ลบบัญชีไม่สำเร็จ");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const resendInvite = async (user: AdminUser) => {
+    setResendingId(user.id);
+    setApiError("");
+    setApiMessage("");
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/invite`, {
+        method: "POST",
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body?.error ?? "ส่งลิงก์ตั้งรหัสผ่านไม่สำเร็จ");
+      }
+      setApiMessage(`ส่งลิงก์ตั้งรหัสผ่านไปที่ ${user.email} แล้ว`);
+    } catch (error) {
+      setApiError(
+        error instanceof Error ? error.message : "ส่งลิงก์ตั้งรหัสผ่านไม่สำเร็จ",
+      );
+    } finally {
+      setResendingId(null);
+    }
   };
 
   return (
     <>
       <PageHead eyebrow="Accounts" title="ผู้ใช้" />
+
+      {apiError ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {apiError}
+        </p>
+      ) : null}
+      {apiMessage ? (
+        <p
+          role="status"
+          className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+        >
+          {apiMessage}
+        </p>
+      ) : null}
 
       <DataTable
         columns={COLUMNS}
@@ -243,6 +326,7 @@ export default function AdminUsers() {
         pageSize={8}
         mobileInfiniteScroll
         selectable
+        loading={loading}
         rowActions={{
           onEdit: openEdit,
           onDelete: (u) => {
@@ -251,6 +335,24 @@ export default function AdminUsers() {
           },
           // Owner row is not deletable — mirrors real account systems.
           canDelete: (u) => u.role !== "owner",
+          extra: (u) =>
+            u.role !== "owner" && u.provider === "email" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                title="ส่งลิงก์ตั้งรหัสผ่านอีกครั้ง"
+                aria-label={`ส่งลิงก์ตั้งรหัสผ่านให้ ${u.name} อีกครั้ง`}
+                disabled={resendingId === u.id}
+                onClick={() => void resendInvite(u)}
+              >
+                {resendingId === u.id ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <Mail className="size-4" aria-hidden />
+                )}
+              </Button>
+            ) : null,
         }}
         toolbar={
           <Button type="button" size="sm" onClick={openCreate}>
@@ -287,10 +389,11 @@ export default function AdminUsers() {
         title={editing ? "แก้ไขผู้ใช้" : "เพิ่มผู้ใช้"}
         description={
           editing
-            ? `แก้ไขบัญชีของ "${editing.name}"`
-            : "สร้างบัญชีใหม่ — ระบบจะส่งอีเมลตั้งรหัสผ่านให้ผู้ใช้"
+            ? `แก้ไขบัญชีของ "${editing.name}" — เว้นรหัสผ่านว่างไว้หากไม่ต้องการเปลี่ยน`
+            : "กรอกรหัสผ่านเพื่อเปิดใช้ทันที หรือเว้นว่างเพื่อส่งอีเมลให้ผู้ใช้ตั้งรหัสผ่านเอง"
         }
         onSave={save}
+        saving={saving}
         saveLabel={editing ? "บันทึก" : "เพิ่มผู้ใช้"}
         saveIcon={editing ? undefined : <Plus className="size-4" aria-hidden />}
       >
@@ -353,6 +456,40 @@ export default function AdminUsers() {
               </Select>
             </div>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="u-password">
+                {editing ? "รหัสผ่านใหม่ (ไม่บังคับ)" : "รหัสผ่าน (ไม่บังคับ)"}
+              </Label>
+              <Input
+                id="u-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                value={form.password}
+                onChange={(e) => set("password", e.target.value)}
+                placeholder="อย่างน้อย 8 ตัวอักษร"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="u-confirm-password">ยืนยันรหัสผ่าน</Label>
+              <Input
+                id="u-confirm-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={72}
+                value={form.confirmPassword}
+                onChange={(e) => set("confirmPassword", e.target.value)}
+                placeholder="กรอกรหัสผ่านอีกครั้ง"
+              />
+            </div>
+          </div>
+          <p className="text-xs leading-relaxed text-stone">
+            รหัสผ่านถูกส่งตรงไปยัง Supabase Authentication และจะไม่ถูกบันทึกใน Prisma
+            หรือ audit log
+          </p>
         </div>
       </FormDialog>
 
@@ -368,6 +505,7 @@ export default function AdminUsers() {
             : `${pendingDelete?.length ?? 0} บัญชี`
         }
         onConfirm={confirmDelete}
+        loading={deleting}
       />
     </>
   );

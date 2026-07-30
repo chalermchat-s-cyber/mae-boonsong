@@ -1,0 +1,29 @@
+model Promotion {
+  code        String                @id
+  data        Json
+  active      Boolean               @default(true)
+  usageLimit  Int?                  @map("usage_limit")
+  usageCount  Int                   @default(0) @map("usage_count")
+  startsAt    DateTime?             @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime?             @map("ends_at") @db.Timestamptz(6)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  redemptions PromotionRedemption[]
+
+  @@index([active])
+  @@map("promotions")
+}
+
+model PromotionRedemption {
+  id             BigInt    @id @default(autoincrement())
+  promotionCode  String    @map("promotion_code")
+  orderId        BigInt    @unique @map("order_id")
+  customerId     String    @map("customer_id") @db.Uuid
+  discountAmount Int       @map("discount_amount")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  promotion      Promotion @relation(fields: [promotionCode], references: [code])
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([promotionCode, customerId])
+  @@map("promotion_redemptions")
+}

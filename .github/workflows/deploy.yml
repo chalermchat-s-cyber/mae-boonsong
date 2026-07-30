@@ -122,6 +122,20 @@ jobs:
       - name: Pull Vercel project settings (production)
         run: bunx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
 
+      - name: Drop undecryptable sensitive env from the pulled file
+        run: |
+          # Sensitive-type Vercel env vars can only be decrypted inside
+          # Vercel's own infra — on this runner `vercel pull` writes them as
+          # the literal string "[SENSITIVE]", which would shadow the real
+          # values injected from GitHub secrets in the job env (the build once
+          # died opening the file "[SENSITIVE]" as DATABASE_SSL_CA_PATH).
+          # Runtime on Vercel still receives the real sensitive values.
+          f=".vercel/.env.production.local"
+          if [ -f "$f" ]; then
+            sed -i '/="\[SENSITIVE\]"/d' "$f"
+            echo "kept $(grep -c '=' "$f") vars in $f"
+          fi
+
       - name: Build on the runner (version baked in)
         env:
           NEXT_PUBLIC_APP_VERSION: ${{ steps.ver.outputs.version }}

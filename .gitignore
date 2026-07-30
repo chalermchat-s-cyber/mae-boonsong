@@ -17,3 +17,6 @@ skills-lock.json
 # demo uploads (media center) — local only
 public/uploads/*
 !public/uploads/.gitkeep
+
+# supabase cli link state — machine-local
+supabase/.temp/

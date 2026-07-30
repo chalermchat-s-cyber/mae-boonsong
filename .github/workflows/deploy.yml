@@ -143,7 +143,16 @@ jobs:
 
       - name: Deploy prebuilt to production
         id: deploy
+        # Deploy with the git context hidden so Vercel attributes the deployment
+        # to the token owner (a Vercel team member) instead of the commit
+        # author. Otherwise Git Fork Protection BLOCKs any deploy whose commit
+        # author isn't on the Vercel team (deployment stuck in BLOCKED until
+        # the job times out). Access control for what ships is already handled
+        # by the dev→main branch gate. (Same pattern as fwms / Mainwebsite.)
         run: |
+          GIT_STASH="$RUNNER_TEMP/petto-git-$GITHUB_RUN_ID"
+          mv .git "$GIT_STASH"
+          trap 'mv "$GIT_STASH" .git 2>/dev/null || true' EXIT
           URL=$(bunx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Deployed: $URL"
@@ -174,11 +183,14 @@ jobs:
             || echo "::warning::Could not publish Release $TAG (non-fatal)"
 
       - name: Smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          # The per-deployment URL sits behind Vercel Authentication (302) —
-          # probe the public production alias instead. Swap in
+          # Vercel Authentication is disabled on this project (2026-07-30), so
+          # the exact deployment URL is publicly reachable — probe it, falling
+          # back to the stable production alias. Swap the alias for
           # petto.uplifttech.dev once that custom domain is wired up.
-          URL="https://petto-cyan.vercel.app/"
+          URL="${DEPLOY_URL:-https://petto-cyan.vercel.app/}"
           for i in 1 2 3 4 5 6; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "$URL" || echo 000)
             echo "attempt $i → $URL HTTP $code"

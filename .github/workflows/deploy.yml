@@ -174,14 +174,14 @@ jobs:
             || echo "::warning::Could not publish Release $TAG (non-fatal)"
 
       - name: Smoke test
-        env:
-          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          # Hit the deployment URL vercel just printed — works before any
-          # custom domain (petto.uplifttech.dev) is wired up.
+          # The per-deployment URL sits behind Vercel Authentication (302) —
+          # probe the public production alias instead. Swap in
+          # petto.uplifttech.dev once that custom domain is wired up.
+          URL="https://petto-cyan.vercel.app/"
           for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$DEPLOY_URL" || echo 000)
-            echo "attempt $i → $DEPLOY_URL HTTP $code"
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL" || echo 000)
+            echo "attempt $i → $URL HTTP $code"
             if [ "$code" = "200" ]; then exit 0; fi
             sleep 8
           done

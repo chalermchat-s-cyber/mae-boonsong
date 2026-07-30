@@ -8,8 +8,8 @@ const { prisma } = await import("../src/lib/prisma");
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const email = 'superadmin@example.com';
-const password = 'Password123!';
+const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
+const password = process.env.SUPERADMIN_PASSWORD;
 const resetPassword = process.env.SUPERADMIN_RESET_PASSWORD === "true";
 const displayName =
   process.env.SUPERADMIN_DISPLAY_NAME?.trim() || "PETTO Superadmin";

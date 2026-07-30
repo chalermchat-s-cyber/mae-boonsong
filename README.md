@@ -26,7 +26,6 @@
 - [สถาปัตยกรรมและ convention](#สถาปัตยกรรมและ-convention)
 - [Design system](#design-system)
 - [Deploy & Release (GHA → Vercel)](#deploy--release-gha--vercel)
-- [Roadmap](#roadmap)
 - [License และ font licensing](#license-และ-font-licensing)
 
 ## Quick start
@@ -71,7 +70,7 @@ bun run dev        # → http://localhost:4242
 
 ### หลังบ้าน (`/admin`) — UI-only
 
-Dashboard, สินค้า, ออเดอร์, ลูกค้า, โปรโมชัน, ตั้งค่า — 6 หน้าในธีมเดียวกับหน้าร้าน (sidebar + topbar responsive, stat cards, กราฟรายได้, ตาราง data-table พร้อม search/filter/bulk action) ข้อมูลเป็น mock ใน `src/app/admin/_data.ts` — จะเปลี่ยนเป็น Supabase ตาม roadmap
+Dashboard, สินค้า, ออเดอร์, ลูกค้า, โปรโมชัน, ตั้งค่า — 6 หน้าในธีมเดียวกับหน้าร้าน (sidebar + topbar responsive, stat cards, กราฟรายได้, ตาราง data-table พร้อม search/filter/bulk action) ข้อมูลต่อกับ Supabase (Prisma) ผ่าน API routes
 
 ## โครงสร้างโปรเจกต์
 
@@ -150,19 +149,6 @@ gh workflow run deploy.yml -R uplift-technology-company-limited/petto -f bump=pa
 - [ ] `vercel link` → ได้ `.vercel/project.json`
 - [ ] ตั้ง secret per-repo: `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (ส่วน `VERCEL_TOKEN` เป็น org secret อยู่แล้ว — ห้ามตั้งซ้ำ)
 - [ ] รัน `workflow_dispatch` ครั้งแรกให้เขียว (tag push + footer โชว์เวอร์ชัน + HTTP 200) แล้วค่อยเปิดคอมเมนต์ `push: { branches: [main] }` ให้ auto-deploy
-
-## Roadmap
-
-- [x] Rebrand hound_landing → PETTO (code strings, cart key, domain)
-- [x] Admin UI 6 หน้า (mock data)
-- [x] CI/CD scaffold: GHA → Vercel + version tag + GitHub Release
-- [ ] เปลี่ยนภาพสินค้า (ถุงยังพิมพ์ HOUND) + โลโก้/OG image เป็น Petto
-- [ ] Rework copy ธีมหมา → อาหารสัตว์แปรรูป (hero, atelier, products-data)
-- [ ] ต่อ **Supabase** (products, orders, auth) แทน static data
-- [ ] E-commerce จริง: checkout + payment + order flow
-- [ ] Deploy Vercel + ผูกโดเมน `petto.uplifttech.dev`
-
-สถานะงานละเอียดดูที่ KB task `11-backlog/task-20260722-petto-ecommerce.md`
 
 ## License และ font licensing
 

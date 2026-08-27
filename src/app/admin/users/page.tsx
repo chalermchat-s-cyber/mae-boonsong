@@ -293,7 +293,7 @@ export default function AdminUsers() {
 
   return (
     <>
-      <PageHead eyebrow="Accounts" title="ผู้ใช้" />
+      <PageHead title="ผู้ใช้" />
 
       {apiError ? (
         <p

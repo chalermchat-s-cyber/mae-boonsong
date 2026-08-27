@@ -5,14 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LOGIN_PROVIDER, type LoginProvider } from "../admin/_data";
 import { createClient } from "@/lib/supabase/client";
-
-const SOCIAL: LoginProvider[] = ["google", "facebook", "line"];
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -49,18 +45,6 @@ export default function SignUpPage() {
     router.refresh();
   };
 
-  const signUpSocial = async (provider: LoginProvider) => {
-    if (provider === "line" || provider === "email") {
-      setError("LINE Login ต้องตั้งค่า Custom OAuth provider เพิ่มใน Supabase");
-      return;
-    }
-    const { error: authError } = await createClient().auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/profile` },
-    });
-    if (authError) setError(authError.message);
-  };
-
   return (
     <div className="grid min-h-[100dvh] place-items-center bg-bone px-5 py-10 text-carbon">
       <div className="w-full max-w-sm">
@@ -72,37 +56,13 @@ export default function SignUpPage() {
         </Link>
 
         <div className="rounded-lg border border-carbon/10 bg-paper p-6">
-          <p className="eyebrow text-rust">For the long walk</p>
+          <p className="eyebrow text-rust"></p>
           <h1 className="display mt-1 text-2xl tracking-tight">สมัครสมาชิก</h1>
           <p className="mt-1 text-sm text-stone">
-            สมัครรับเป็นรอบลดทันที 12% พร้อมติดตามทุกออเดอร์ในที่เดียว
+            
           </p>
 
-          <div className="mt-5 grid grid-cols-3 gap-2">
-            {SOCIAL.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => void signUpSocial(p)}
-                title={`สมัครด้วย ${LOGIN_PROVIDER[p].th}`}
-                className="btn-tactile flex items-center justify-center rounded-md border border-carbon/15 bg-bone py-2.5 transition-colors hover:border-rust/40"
-              >
-                <ProviderIcon
-                  provider={p}
-                  label={LOGIN_PROVIDER[p].th}
-                  className="size-6 border-0 bg-transparent [&_svg]:size-5"
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-stone">
-            <span className="h-px flex-1 bg-carbon/10" aria-hidden />
-            หรือใช้อีเมล
-            <span className="h-px flex-1 bg-carbon/10" aria-hidden />
-          </div>
-
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="mt-5 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="su-name">ชื่อ</Label>
               <Input

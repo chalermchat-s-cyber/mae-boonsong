@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
-import { optimizeImage, sniffImageBytes } from "@/lib/media-storage";
+import { optimizeImage, removePublicMedia, sniffImageBytes } from "@/lib/media-storage";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestAudit } from "@/lib/taxonomy-api";
@@ -164,8 +164,8 @@ export async function POST(req: Request) {
 }
 
 /**
- * Deletes uploaded media that is not referenced by an active product. Catalog
- * assets are immutable because they are bundled with the storefront.
+ * Deletes media that is not referenced by an active product. Catalog and upload
+ * assets are both removable; public/ files and Supabase objects are cleaned up.
  */
 export async function DELETE(req: Request) {
   try {
@@ -175,7 +175,7 @@ export async function DELETE(req: Request) {
       ? [...new Set<string>(body.ids.map((id: unknown) => String(id)).filter(Boolean))]
       : [];
     const assets = await prisma.mediaAsset.findMany({
-      where: { id: { in: ids }, source: "UPLOAD" },
+      where: { id: { in: ids } },
       include: {
         uploader: { select: { displayName: true, email: true } },
       },
@@ -226,6 +226,18 @@ export async function DELETE(req: Request) {
     const byBucket = Map.groupBy(assets, (asset) => asset.bucket);
     const storageErrors: string[] = [];
     for (const [bucket, bucketAssets] of byBucket) {
+      if (bucket === "public") {
+        for (const asset of bucketAssets) {
+          try {
+            await removePublicMedia(asset.path);
+          } catch (error) {
+            storageErrors.push(
+              error instanceof Error ? error.message : `ลบ ${asset.path} ไม่สำเร็จ`,
+            );
+          }
+        }
+        continue;
+      }
       const { error } = await createAdminClient()
         .storage.from(bucket)
         .remove(bucketAssets.map(({ path }) => path));

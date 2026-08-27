@@ -38,7 +38,6 @@ import { useViewMode } from "@/components/ui/view-toggle";
 import { cn } from "@/lib/utils";
 import type {
   CategoryDef,
-  LifeStageDef,
   Product,
 } from "../../products-data";
 import { thb } from "../_data";
@@ -77,43 +76,32 @@ const EMPTY_VARIANT: VariantForm = { name: "", detail: "", price: "" };
 
 type ProductForm = {
   name: string;
-  nameEn: string;
   /** พิมพ์อิสระแบบ hashtag — ไม่ตรงกับหมวดที่มี = สร้างหมวดใหม่ให้ตอนบันทึก */
   categoryText: string;
-  lifeStage: string;
-  pricePerKg: string;
   badge: string; // "" = ไม่มีป้าย
   image: string;
-  protein: string;
   description: string;
-  /** บรรทัดละ 1 รายการ */
-  ingredients: string;
   variants: VariantForm[];
-  sizeChoice: boolean;
-  subscriptionChoice: boolean;
+};
+
+const BADGE_OPTIONS: Record<string, string> = {
+  bestseller: "ขายดี",
+  new: "มาใหม่",
 };
 
 const EMPTY_FORM: ProductForm = {
   name: "",
-  nameEn: "",
   categoryText: "",
-  lifeStage: "adult",
-  pricePerKg: "",
   badge: "",
   image: "",
-  protein: "",
   description: "",
-  ingredients: "",
   variants: [{ ...EMPTY_VARIANT }],
-  sizeChoice: true,
-  subscriptionChoice: true,
 };
 
 export default function AdminProducts() {
   // Catalogue + taxonomy live behind the API; every mutation goes through it.
   const [rows, setRows] = React.useState<Product[]>([]);
   const [categories, setCategories] = React.useState<CategoryDef[]>([]);
-  const [lifeStages, setLifeStages] = React.useState<LifeStageDef[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [apiError, setApiError] = React.useState<string | null>(null);
   const [view, setView] = useViewMode("admin-products", "table");
@@ -122,7 +110,6 @@ export default function AdminProducts() {
     void Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/categories"),
-      fetch("/api/admin/life-stages"),
     ])
       .then(async (responses) => {
         const bodies = await Promise.all(responses.map((res) => res.json()));
@@ -132,10 +119,9 @@ export default function AdminProducts() {
         }
         return bodies;
       })
-      .then(([products, cats, stages]) => {
+      .then(([products, cats]) => {
         setRows(products);
         setCategories(cats);
-        setLifeStages(stages);
         setLoading(false);
       })
       .catch((reason: unknown) => {
@@ -153,17 +139,13 @@ export default function AdminProducts() {
     (id: string) => categories.find((c) => c.id === id)?.th ?? id,
     [categories],
   );
-  const stageLabel = React.useCallback(
-    (id: string) => lifeStages.find((l) => l.id === id)?.th ?? id,
-    [lifeStages],
-  );
 
   const columns = React.useMemo<ColumnDef<Product>[]>(
     () => [
       {
         id: "name",
         header: "สินค้า",
-        accessor: (p) => `${p.name} ${p.nameEn}`,
+        accessor: (p) => p.name,
         sortable: true,
         hideable: false,
         width: "16rem",
@@ -179,7 +161,6 @@ export default function AdminProducts() {
             </div>
             <div className="min-w-0">
               <p className="truncate font-medium text-carbon">{p.name}</p>
-              <p className="truncate text-xs text-stone">{p.nameEn}</p>
             </div>
           </div>
         ),
@@ -190,26 +171,6 @@ export default function AdminProducts() {
         accessor: (p) => catLabel(p.category),
         sortable: true,
         cell: (p) => <span className="text-stone">{catLabel(p.category)}</span>,
-      },
-      {
-        id: "lifeStage",
-        header: "ช่วงวัย",
-        accessor: (p) => stageLabel(p.lifeStage),
-        sortable: true,
-        cell: (p) => (
-          <span className="text-stone">{stageLabel(p.lifeStage)}</span>
-        ),
-      },
-      {
-        id: "variants",
-        header: "ตัวเลือก",
-        accessor: (p) => p.variants.length,
-        align: "center",
-        cell: (p) => (
-          <span className="tabular-nums text-stone">
-            {p.variants.length} ตัวเลือก
-          </span>
-        ),
       },
       {
         id: "price",
@@ -250,7 +211,7 @@ export default function AdminProducts() {
           ),
       },
     ],
-    [catLabel, stageLabel],
+    [catLabel],
   );
 
   const filters = React.useMemo<DataTableFilter<Product>[]>(
@@ -262,14 +223,8 @@ export default function AdminProducts() {
         accessor: (p) => p.category,
         options: categories.map((c) => ({ value: c.id, label: c.th })),
       },
-      {
-        id: "lifeStage",
-        label: "ช่วงวัย",
-        accessor: (p) => p.lifeStage,
-        options: lifeStages.map((l) => ({ value: l.id, label: l.th })),
-      },
     ],
-    [categories, lifeStages],
+    [categories],
   );
 
   // create/edit dialog
@@ -319,7 +274,6 @@ export default function AdminProducts() {
     setForm({
       ...EMPTY_FORM,
       categoryText: categories[0]?.th ?? "",
-      lifeStage: lifeStages[0]?.id ?? "adult",
       variants: [{ ...EMPTY_VARIANT }],
     });
     setDialogOpen(true);
@@ -330,23 +284,16 @@ export default function AdminProducts() {
     setEditing(p);
     setForm({
       name: p.name,
-      nameEn: p.nameEn,
       categoryText: catLabel(p.category),
-      lifeStage: p.lifeStage,
-      pricePerKg: String(p.pricePerKg || ""),
-      badge: p.badge ?? "",
+      badge: p.badge === "vet-formulated" ? "" : (p.badge ?? ""),
       image: p.image,
-      protein: p.protein,
       description: p.description,
-      ingredients: p.ingredients.join("\n"),
       variants: p.variants.map((v) => ({
         id: v.id,
         name: v.name,
         detail: v.detail ?? "",
         price: String(v.price),
       })),
-      sizeChoice: p.storefrontOptions?.sizeChoice ?? true,
-      subscriptionChoice: p.storefrontOptions?.subscriptionChoice ?? true,
     });
     setDialogOpen(true);
   };
@@ -376,15 +323,12 @@ export default function AdminProducts() {
       );
       const payload = {
         name: form.name,
-        nameEn: form.nameEn,
+        nameEn: editing?.nameEn ?? form.name.trim(),
         category,
-        lifeStage: form.lifeStage,
-        pricePerKg: Number(form.pricePerKg) || 0,
+        lifeStage: editing?.lifeStage ?? "adult",
         badge: form.badge || null,
         image: form.image,
-        protein: form.protein,
         description: form.description,
-        ingredients: form.ingredients,
         variants: form.variants
           .filter((v) => v.name.trim())
           .map((v) => ({
@@ -393,10 +337,6 @@ export default function AdminProducts() {
             detail: v.detail,
             price: Number(v.price) || 0,
           })),
-        storefrontOptions: {
-          sizeChoice: form.sizeChoice,
-          subscriptionChoice: form.subscriptionChoice,
-        },
       };
       const response = await fetch(
         editing ? `/api/admin/products/${editing.id}` : "/api/admin/products",
@@ -437,7 +377,7 @@ export default function AdminProducts() {
 
   return (
     <>
-      <PageHead eyebrow="Catalogue" title="สินค้า" />
+      <PageHead title="สินค้า" />
       {apiError && (
         <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {apiError}
@@ -530,9 +470,6 @@ export default function AdminProducts() {
               <span className="block border-t border-border/60 px-2.5 py-2">
                 <span className="block truncate text-xs font-medium text-carbon">
                   {p.name}
-                </span>
-                <span className="block truncate text-[11px] text-stone">
-                  {p.nameEn}
                 </span>
                 <span className="mt-1 flex items-center justify-between text-[11px]">
                   <span className="font-semibold tabular-nums text-carbon">
@@ -636,7 +573,7 @@ export default function AdminProducts() {
                   variant="outline"
                   onClick={() => setPickerOpen(true)}
                 >
-                  <Images className="size-4" aria-hidden /> เลือกจากมีเดีย
+                  <Images className="size-4" aria-hidden /> เลือกจากรูปภาพ
                 </Button>
                 {form.image && (
                   <Button
@@ -653,28 +590,19 @@ export default function AdminProducts() {
             </div>
           </div>
 
-          {/* ── ชื่อ + หมวด + ช่วงวัย ── */}
+          {/* ── ชื่อ + หมวด + ป้าย ── */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="p-name">ชื่อสินค้า (ไทย)</Label>
               <Input
                 id="p-name"
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
-                placeholder="เช่น เม็ดแกะไฮแลนด์"
+                placeholder=""
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="p-name-en">ชื่อสินค้า (EN)</Label>
-              <Input
-                id="p-name-en"
-                value={form.nameEn}
-                onChange={(e) => set("nameEn", e.target.value)}
-                placeholder="e.g. Highland Lamb Kibble"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-category">หมวด</Label>
+              <Label htmlFor="p-category">ประเภทสินค้า</Label>
               <Input
                 id="p-category"
                 list="category-suggestions"
@@ -689,37 +617,7 @@ export default function AdminProducts() {
                   </option>
                 ))}
               </datalist>
-              <p className="text-xs text-stone">
-                เหมือน hashtag — พิมพ์หมวดใหม่ได้เลย ระบบสร้างให้ตอนบันทึก ·
-                จัดการที่หน้า หมวดหมู่
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>ช่วงวัย</Label>
-              <Select
-                value={form.lifeStage}
-                onValueChange={(v) => set("lifeStage", v)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {lifeStages.map((l) => (
-                    <SelectItem key={l.id} value={l.id}>
-                      {l.th}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-protein">โปรตีน/จุดขายหลัก</Label>
-              <Input
-                id="p-protein"
-                value={form.protein}
-                onChange={(e) => set("protein", e.target.value)}
-                placeholder='เช่น "Lamb · barley"'
-              />
+            
             </div>
             <div className="space-y-1.5">
               <Label>ป้ายสถานะ</Label>
@@ -732,7 +630,7 @@ export default function AdminProducts() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">ปกติ (ไม่มีป้าย)</SelectItem>
-                  {Object.entries(BADGE_TH).map(([id, th]) => (
+                  {Object.entries(BADGE_OPTIONS).map(([id, th]) => (
                     <SelectItem key={id} value={id}>
                       {th}
                     </SelectItem>
@@ -742,7 +640,7 @@ export default function AdminProducts() {
             </div>
           </div>
 
-          {/* ── คำอธิบาย + ส่วนผสม ── */}
+          {/* ── คำอธิบาย ── */}
           <div className="space-y-1.5">
             <Label htmlFor="p-desc">คำอธิบายสินค้า</Label>
             <Textarea
@@ -750,26 +648,14 @@ export default function AdminProducts() {
               rows={3}
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
-              placeholder="เล่าเรื่องสินค้า สูตร จุดเด่น สำหรับหน้าร้าน"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="p-ingredients">ส่วนผสม (บรรทัดละ 1 รายการ)</Label>
-            <Textarea
-              id="p-ingredients"
-              rows={4}
-              value={form.ingredients}
-              onChange={(e) => set("ingredients", e.target.value)}
-              placeholder={"เนื้อแกะ 42%\nข้าวบาร์เลย์\nฟักทอง"}
+              placeholder=""
             />
           </div>
 
           {/* ── item variants — หัวใจของราคา ── */}
           <div className="space-y-2">
-            <Label>ตัวเลือกสินค้า (variants)</Label>
+            <Label>ราคาสินค้า</Label>
             <p className="text-xs text-stone">
-              จะเป็นขนาดถุง ไซซ์ แพ็ค หรือรสชาติก็ได้ — เมื่อบันทึกแล้ว
-              ตัวเลือกจะปรากฏในหน้า Inventory ด้วยยอดเริ่มต้น 0
             </p>
             {form.variants.map((v, i) => (
               <div
@@ -779,14 +665,8 @@ export default function AdminProducts() {
                 <Input
                   aria-label="ชื่อตัวเลือก"
                   value={v.name}
-                  placeholder="เช่น 3kg / ไซซ์ M"
+                  placeholder="เช่น 1 แพ็ค"
                   onChange={(e) => setVariant(i, { name: e.target.value })}
-                />
-                <Input
-                  aria-label="รายละเอียด"
-                  value={v.detail}
-                  placeholder="เช่น 3 กก. / 12 ชิ้น"
-                  onChange={(e) => setVariant(i, { detail: e.target.value })}
                 />
                 <Input
                   aria-label="ราคา"
@@ -825,53 +705,6 @@ export default function AdminProducts() {
             </Button>
           </div>
 
-          {/* ── ราคาอ้างอิง (ใช้กับ feed calculator) ── */}
-          <div className="space-y-1.5">
-            <Label htmlFor="p-price">
-              ราคาอ้างอิง/กก. (ใช้กับเครื่องคำนวณอาหาร — เว้นว่างได้)
-            </Label>
-            <Input
-              id="p-price"
-              type="number"
-              min={0}
-              value={form.pricePerKg}
-              onChange={(e) => set("pricePerKg", e.target.value)}
-              placeholder="0"
-            />
-          </div>
-
-          {/* ── ตัวเลือกบนหน้าร้าน (เปิด/ปิดรายสินค้า) ── */}
-          <div className="space-y-2">
-            <Label>การแสดงผลบนหน้าร้าน</Label>
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5">
-              <span>
-                <span className="block text-sm text-carbon">
-                  ตัวเลือกให้ลูกค้าเลือก (variants)
-                </span>
-                <span className="block text-xs text-stone">
-                  ปิดแล้วลูกค้าซื้อได้เฉพาะตัวเลือกมาตรฐาน (ไม่มี choice)
-                </span>
-              </span>
-              <Checkbox
-                checked={form.sizeChoice}
-                onCheckedChange={(v) => set("sizeChoice", v)}
-              />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5">
-              <span>
-                <span className="block text-sm text-carbon">
-                  ตัวเลือกการบริโภค (สมัครรายรอบ)
-                </span>
-                <span className="block text-xs text-stone">
-                  ปิดแล้วสินค้านี้ซื้อครั้งเดียวเท่านั้น ไม่โชว์ตัวเลือก 4/6/8 สัปดาห์
-                </span>
-              </span>
-              <Checkbox
-                checked={form.subscriptionChoice}
-                onCheckedChange={(v) => set("subscriptionChoice", v)}
-              />
-            </label>
-          </div>
         </div>
       </FormDialog>
 

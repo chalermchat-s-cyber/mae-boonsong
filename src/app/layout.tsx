@@ -35,13 +35,13 @@ const SITE = "https://petto.uplifttech.dev";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: {
-    default: "PETTO — For the long walk",
-    template: "%s · PETTO",
+    default: "Mae Boonsong",
+    template: "%s · Mae Boonsong",
   },
   description:
-    "PETTO — อาหารคู่ใจหมา เม็ดเนื้อแกะนิวซีแลนด์ แซลม่อนป่า ขนมตับกวาง เขากวางขบเคี้ยว ส่งฟรีทั่วกรุงเทพ สมัครรับเป็นรอบลด 12% · A Bangkok dog-food retailer. Highland lamb, river salmon, venison treats, antler chews. Delivered weekly. Subscribe and save.",
+    "Mae Boonsong — อาหารคู่ใจหมา เม็ดเนื้อแกะนิวซีแลนด์ แซลม่อนป่า ขนมตับกวาง เขากวางขบเคี้ยว ส่งฟรีทั่วกรุงเทพ สมัครรับเป็นรอบลด 12% · A Bangkok dog-food retailer. Highland lamb, river salmon, venison treats, antler chews. Delivered weekly. Subscribe and save.",
   keywords: [
-    "PETTO",
+    "Mae Boonsong",
     "dog food Bangkok",
     "premium dog food Thailand",
     "อาหารหมา พรีเมียม",
@@ -49,23 +49,23 @@ export const metadata: Metadata = {
     "subscription dog food",
     "เม็ดหมา แกะ",
   ],
-  authors: [{ name: "PETTO Atelier" }],
-  creator: "PETTO Atelier",
+  authors: [{ name: "Mae Boonsong" }],
+  creator: "Mae Boonsong",
   publisher: "Uplift Technology Co., Ltd.",
   category: "PetSupplies",
   openGraph: {
-    title: "PETTO — For the long walk",
+    title: "Mae Boonsong",
     description:
       "Premium dog food, delivered weekly. Subscribe and save 12%.",
     url: SITE,
     type: "website",
     locale: "th_TH",
     alternateLocale: ["en_US"],
-    siteName: "PETTO",
+    siteName: "Mae Boonsong",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PETTO — For the long walk",
+    title: "Mae Boonsong",
     description: "Premium dog food, delivered weekly.",
   },
   alternates: {

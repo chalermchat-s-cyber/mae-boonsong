@@ -28,7 +28,11 @@ export async function PATCH(req: Request, { params }: Params) {
     const nameTh =
       typeof body.th === "string" ? body.th.trim() : existing.nameTh;
     const label =
-      typeof body.label === "string" ? body.label.trim() : existing.label;
+      typeof body.label === "string"
+        ? body.label.trim()
+        : typeof body.th === "string"
+          ? body.th.trim()
+          : existing.label;
     if (!nameTh || !label) {
       return NextResponse.json({ error: "ชื่อหมวดหมู่ห้ามว่าง" }, { status: 422 });
     }

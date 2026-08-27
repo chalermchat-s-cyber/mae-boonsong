@@ -19,7 +19,6 @@ import {
   PAYMENT_SETTINGS,
   PROMOS,
   SEED_MEDIA,
-  STOREFRONT_SETTINGS,
   USERS,
   type AdminUser,
   type Customer,
@@ -27,7 +26,6 @@ import {
   type Order,
   type PaymentSettings,
   type Promo,
-  type StorefrontSettings,
 } from "@/app/admin/_data";
 
 /* ── stock movement ledger ──
@@ -53,7 +51,7 @@ export type StockMovement = {
 /** A few seeded movements so the ledger reads as live history, not an empty table. */
 const SEED_MOVEMENTS: StockMovement[] = [
   { id: "m-001", key: "k-001__3kg", type: "in", qty: 40, note: "รับล็อตผลิต #L-0712", by: "เบล คลังสินค้า", at: "2026-07-18T09:20:00+07:00" },
-  { id: "m-002", key: "k-001__3kg", type: "out", qty: -6, note: "ออเดอร์ PT-10427/PT-10428", by: "ระบบ", at: "2026-07-22T08:05:00+07:00" },
+  { id: "m-002", key: "k-001__3kg", type: "out", qty: -6, note: "รายการสั่งซื้อ PT-10427/PT-10428", by: "ระบบ", at: "2026-07-22T08:05:00+07:00" },
   { id: "m-003", key: "k-001__8kg", type: "count", qty: -2, note: "นับสต๊อกประจำสัปดาห์ — ถุงชำรุด 2", by: "เบล คลังสินค้า", at: "2026-07-20T17:00:00+07:00" },
   { id: "m-004", key: "k-002__1kg", type: "in", qty: 24, note: "รับล็อตผลิต #L-0715", by: "เบล คลังสินค้า", at: "2026-07-21T10:40:00+07:00" },
 ];
@@ -69,7 +67,6 @@ export type AdminStore = {
   movements: StockMovement[];
   payment: PaymentSettings;
   media: MediaItem[];
-  storefront: StorefrontSettings;
   categories: CategoryDef[];
   lifeStages: LifeStageDef[];
 };
@@ -79,7 +76,7 @@ export type AdminStore = {
  * The store lives on globalThis so it survives HMR — without the version stamp
  * a dev session keeps serving stale-shaped records after the code moves on.
  */
-const SEED_VERSION = 9;
+const SEED_VERSION = 10;
 
 const g = globalThis as typeof globalThis & { __pettoAdminStore?: AdminStore };
 
@@ -95,7 +92,6 @@ export function store(): AdminStore {
       movements: structuredClone(SEED_MOVEMENTS),
       payment: structuredClone(PAYMENT_SETTINGS),
       media: structuredClone(SEED_MEDIA),
-      storefront: structuredClone(STOREFRONT_SETTINGS),
       categories: structuredClone(CATEGORIES),
       lifeStages: structuredClone(LIFE_STAGES),
     };

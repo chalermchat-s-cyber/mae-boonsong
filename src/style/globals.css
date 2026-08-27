@@ -96,14 +96,14 @@
   * { @apply border-border outline-ring/50; }
   html {
     overflow-x: hidden;
-    overflow-y: scroll;
+    overflow-y: auto;
     overscroll-behavior-x: none;
-    scrollbar-gutter: stable;
     color-scheme: light;
   }
   body {
     @apply bg-background text-foreground antialiased;
     max-width: 100%;
+    overflow-x: hidden;
     font-feature-settings: "ss01", "cv11";
     letter-spacing: -0.012em;
   }

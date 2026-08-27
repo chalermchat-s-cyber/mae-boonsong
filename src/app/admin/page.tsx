@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Receipt,
-  Repeat,
   ShoppingBag,
   TrendingUp,
 } from "lucide-react";
@@ -53,14 +52,14 @@ export default function AdminDashboard() {
   if (!data) {
     return (
       <>
-        <PageHead eyebrow="Overview" title="ภาพรวมร้าน" />
+        <PageHead title="ภาพรวมร้าน" />
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }, (_, index) => (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} className="h-28 rounded-lg" />
             ))}
           </div>
@@ -77,19 +76,13 @@ export default function AdminDashboard() {
       icon: TrendingUp,
     },
     {
-      label: "ออเดอร์เดือนนี้",
+      label: "รายการสั่งซื้อเดือนนี้",
       value: THB.format(data.stats.ordersMonth),
       delta: signed(data.stats.ordersDelta),
       icon: ShoppingBag,
     },
     {
-      label: "สมาชิกรายรอบ",
-      value: THB.format(data.stats.activeSubscribers),
-      delta: signed(data.stats.subscriberDelta, ""),
-      icon: Repeat,
-    },
-    {
-      label: "ยอดเฉลี่ยต่อออเดอร์",
+      label: "ยอดเฉลี่ยต่อรายการสั่งซื้อ",
       value: `฿${THB.format(data.stats.aov)}`,
       delta: signed(data.stats.aovDelta),
       icon: Receipt,
@@ -103,9 +96,9 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <PageHead eyebrow="Overview" title="ภาพรวมร้าน" />
+      <PageHead title="ภาพรวมร้าน" />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -161,7 +154,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="rounded-lg border border-carbon/10 bg-paper p-5">
-          <p className="eyebrow text-stone">สต็อกใกล้หมด</p>
+          <p className="eyebrow text-stone">รายการสินค้าใกล้หมด</p>
           <ul className="mt-4 divide-y divide-carbon/10">
             {data.lowStock.map((item) => (
               <li
@@ -183,7 +176,7 @@ export default function AdminDashboard() {
 
       <div className="mt-4 rounded-lg border border-carbon/10 bg-paper">
         <div className="flex items-center justify-between px-5 py-4">
-          <p className="eyebrow text-stone">ออเดอร์ล่าสุด</p>
+          <p className="eyebrow text-stone">รายการสั่งซื้อล่าสุด</p>
           <Link
             href="/admin/orders"
             className="flex items-center gap-1 text-sm text-rust hover:underline"
@@ -195,7 +188,7 @@ export default function AdminDashboard() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-y border-carbon/10 text-left text-xs text-stone">
-                <th className="px-5 py-2.5 font-medium">ออเดอร์</th>
+                <th className="px-5 py-2.5 font-medium">รายการสั่งซื้อ</th>
                 <th className="px-3 py-2.5 font-medium">ลูกค้า</th>
                 <th className="px-3 py-2.5 font-medium">วันที่</th>
                 <th className="px-3 py-2.5 text-right font-medium">ยอด</th>

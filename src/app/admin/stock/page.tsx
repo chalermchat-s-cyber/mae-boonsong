@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, ClipboardList, Package } from "lucide-react";
+import { Boxes, ClipboardList, Package, Trash2 } from "lucide-react";
 
 import { PageHead, StatusPill } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
@@ -229,6 +230,8 @@ export default function AdminStock() {
   const [note, setNote] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState("");
+  const [pendingDelete, setPendingDelete] = React.useState<StockRow[] | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   const openMovement = (t: StockRow[], clear?: () => void) => {
@@ -293,14 +296,42 @@ export default function AdminStock() {
     }
   };
 
+  const confirmDelete = async () => {
+    if (!pendingDelete?.length) return;
+    setDeleting(true);
+    setLoadError("");
+    try {
+      const res = await fetch("/api/admin/stock", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys: pendingDelete.map((r) => r.key) }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error ?? "ลบรายการไม่สำเร็จ");
+      }
+      setRows(data as StockRow[]);
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "ลบรายการไม่สำเร็จ",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const lowCount = rows.filter((r) => r.stock <= LOW_STOCK).length;
   const single = targets?.length === 1 ? targets[0] : null;
+  const deleteBlocked = pendingDelete?.some((r) => r.stock > 0)
+    ? "ตัวเลือกที่จะลบยังมีสต๊อก กรุณาปรับสต๊อกเป็น 0 ก่อน"
+    : null;
 
   return (
     <>
       <PageHead
-        eyebrow="Inventory"
-        title="สต๊อก"
+        title="รายการสินค้า"
         action={
           lowCount > 0 ? (
             <p className="text-sm text-stone">
@@ -331,6 +362,10 @@ export default function AdminStock() {
         rowActions={{
           onEdit: (r) => openMovement([r]),
           editLabel: "ดู log / บันทึกเคลื่อนไหว",
+          onDelete: (r) => {
+            clearSelectionRef.current = null;
+            setPendingDelete([r]);
+          },
         }}
         emptyState={
           <EmptyState
@@ -349,6 +384,18 @@ export default function AdminStock() {
             >
               <ClipboardList className="size-4" aria-hidden />
               บันทึกเคลื่อนไหวที่เลือก
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                clearSelectionRef.current = clear;
+                setPendingDelete(selected);
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              ลบที่เลือก
             </Button>
           </BulkActionBar>
         )}
@@ -474,6 +521,24 @@ export default function AdminStock() {
           )}
         </div>
       </FormDialog>
+
+      <ConfirmDeleteDialog
+        open={pendingDelete != null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="ลบรายการสินค้า?"
+        description="รายการจะถูกลบออกจากระบบ — ประวัติสต๊อกและคำสั่งซื้อเดิมยังคงอยู่"
+        itemType="รายการสินค้า"
+        itemName={
+          pendingDelete?.length === 1
+            ? `${pendingDelete[0].productName} · ${pendingDelete[0].variantName}`
+            : `${pendingDelete?.length ?? 0} รายการ`
+        }
+        disabledReason={deleteBlocked || null}
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

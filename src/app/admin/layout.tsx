@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "หลังบ้าน · PETTO",
+  title: { absolute: "หลังบ้าน · Mae Boonsong" },
   robots: { index: false, follow: false },
 };
 

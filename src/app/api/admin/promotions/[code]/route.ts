@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
-import { parseUsageLimit, presentPromotion } from "@/lib/commerce-settings";
+import {
+  deletePromotions,
+  parseUsageLimit,
+  presentPromotion,
+} from "@/lib/commerce-settings";
 import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ code: string }> };
@@ -86,21 +90,12 @@ export async function DELETE(_req: Request, { params }: Params) {
     const normalized = code.toUpperCase();
     const promotion = await prisma.promotion.findUnique({
       where: { code: normalized },
-      select: { usageCount: true, _count: { select: { redemptions: true } } },
+      select: { code: true },
     });
     if (!promotion) {
       return NextResponse.json({ error: "ไม่พบโปรโมชัน" }, { status: 404 });
     }
-    if (promotion.usageCount > 0 || promotion._count.redemptions > 0) {
-      return NextResponse.json(
-        {
-          error:
-            "ลบโค้ดที่มีประวัติการใช้งานไม่ได้ กรุณาเปลี่ยนสถานะเป็น “ปิด”",
-        },
-        { status: 409 },
-      );
-    }
-    await prisma.promotion.delete({ where: { code: normalized } });
+    await deletePromotions([promotion.code]);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return authError(error);

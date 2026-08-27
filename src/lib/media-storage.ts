@@ -114,9 +114,23 @@ export async function saveImage(
 }
 
 export async function removeFile(url: string): Promise<void> {
-  if (!url.startsWith("/uploads/")) return; // catalog images stay on disk
+  if (!url.startsWith("/uploads/")) return;
   try {
     await unlink(path.join(UPLOAD_DIR, path.basename(url)));
+  } catch {
+    // file already gone — metadata removal proceeds anyway
+  }
+}
+
+/** Removes a file stored under public/ (catalog assets use bucket "public"). */
+export async function removePublicMedia(assetPath: string): Promise<void> {
+  const publicRoot = path.resolve(path.join(process.cwd(), "public"));
+  const filePath = path.resolve(publicRoot, assetPath);
+  if (filePath !== publicRoot && !filePath.startsWith(`${publicRoot}${path.sep}`)) {
+    return;
+  }
+  try {
+    await unlink(filePath);
   } catch {
     // file already gone — metadata removal proceeds anyway
   }

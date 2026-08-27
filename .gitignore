@@ -7,6 +7,7 @@ out
 *.log
 .turbo
 .vercel
+.vs/
 tsconfig.tsbuildinfo
 screenshots
 .onboard

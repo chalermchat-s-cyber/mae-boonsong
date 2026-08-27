@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
-import { parseUsageLimit, presentPromotion } from "@/lib/commerce-settings";
+import {
+  deletePromotions,
+  parseUsageLimit,
+  presentPromotion,
+} from "@/lib/commerce-settings";
 import { prisma } from "@/lib/prisma";
 
 function authError(error: unknown) {
@@ -42,7 +46,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "code already exists" }, { status: 409 });
     }
     const type = String(body.type ?? "").trim() || "ลด 10%";
-    const scope = String(body.scope ?? "").trim() || "ทุกออเดอร์";
+    const scope = String(body.scope ?? "").trim() || "ทุกรายการสั่งซื้อ";
     const limit = String(body.limit ?? "").trim() || "ไม่จำกัด";
     if (!validLimit(limit)) {
       return NextResponse.json(
@@ -69,34 +73,22 @@ export async function DELETE(req: Request) {
     await requirePermission("promotion.manage");
     const { codes } = await req.json();
     const wanted = Array.isArray(codes)
-      ? [...new Set<string>(
-          codes
-            .map((code) => String(code).trim().toUpperCase())
-            .filter(Boolean),
-        )]
+      ? codes.map((code) => String(code).trim().toUpperCase()).filter(Boolean)
       : [];
     if (!wanted.length) {
       return NextResponse.json({ error: "ไม่ได้เลือกโปรโมชัน" }, { status: 422 });
     }
-    const used = await prisma.promotion.findMany({
-      where: {
-        code: { in: wanted },
-        OR: [{ usageCount: { gt: 0 } }, { redemptions: { some: {} } }],
-      },
+
+    const existing = await prisma.promotion.findMany({
+      where: { code: { in: wanted } },
       select: { code: true },
     });
-    if (used.length) {
-      return NextResponse.json(
-        {
-          error: `ลบไม่ได้ เนื่องจากโค้ด ${used.map(({ code }) => code).join(", ")} มีประวัติการใช้งานแล้ว แนะนำให้แก้ไขสถานะเป็น “ปิด”`,
-        },
-        { status: 409 },
-      );
+    if (!existing.length) {
+      return NextResponse.json({ error: "ไม่พบโปรโมชัน" }, { status: 404 });
     }
-    const result = await prisma.promotion.deleteMany({
-      where: { code: { in: wanted } },
-    });
-    return NextResponse.json({ ok: true, deleted: result.count });
+
+    const { deleted } = await deletePromotions(existing.map(({ code }) => code));
+    return NextResponse.json({ ok: true, deleted });
   } catch (error) {
     return authError(error);
   }

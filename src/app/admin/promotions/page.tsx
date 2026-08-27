@@ -254,7 +254,7 @@ export default function AdminPromotions() {
 
   return (
     <>
-      <PageHead eyebrow="Marketing" title="โปรโมชัน" />
+      <PageHead title="โปรโมชัน" />
 
       <DataTable
         columns={COLUMNS}
@@ -335,7 +335,7 @@ export default function AdminPromotions() {
               id="promo-code"
               value={form.code}
               onChange={(e) => set("code", e.target.value)}
-              placeholder="เช่น PETTO150"
+              placeholder=""
               className="font-mono uppercase"
               disabled={editing != null}
               aria-invalid={Boolean(formError && !editing && !form.code.trim())}

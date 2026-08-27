@@ -10,7 +10,6 @@ import {
   DEFAULT_PAYMENT_SETTINGS,
   parseUsageLimit,
 } from "../src/lib/commerce-settings";
-import { STOREFRONT_SETTINGS } from "../src/app/admin/_data";
 
 config({ path: ".env.local" });
 config();
@@ -128,12 +127,6 @@ for (const promo of PROMOS) {
 await prisma.storeSetting.upsert({
   where: { key: "payment_public" },
   create: { key: "payment_public", value: DEFAULT_PAYMENT_SETTINGS },
-  update: {},
-});
-
-await prisma.storeSetting.upsert({
-  where: { key: "storefront_sections" },
-  create: { key: "storefront_sections", value: STOREFRONT_SETTINGS },
   update: {},
 });
 

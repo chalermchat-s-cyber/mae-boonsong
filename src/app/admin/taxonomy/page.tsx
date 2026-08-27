@@ -9,9 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * จัดการ taxonomy ของสินค้า — หมวดหมู่ และ ช่วงวัย — ที่หน้าเดียว
- * ทุกจุดในระบบ (ตาราง/filter สินค้า, stock, หน้าร้าน) ดึงจากชุดเดียวกันนี้
- * ลบไม่ได้ถ้ายังมีสินค้าใช้อยู่ (API ตอบ 409 พร้อมจำนวน)
+ * จัดการประเภทสินค้า — ทุกจุดในระบบ (ตาราง/filter สินค้า, stock, หน้าร้าน)
+ * ดึงจากชุดเดียวกันนี้ · ลบไม่ได้ถ้ายังมีสินค้าใช้อยู่ (API ตอบ 409)
  */
 
 type Row = { id: string; values: string[]; isNew?: boolean };
@@ -214,23 +213,14 @@ function EditableListCard({
 export default function AdminTaxonomy() {
   return (
     <>
-      <PageHead eyebrow="Catalogue" title="หมวดหมู่ & ช่วงวัย" />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <PageHead title="ประเภทสินค้า" />
+      <div className="max-w-xl">
         <EditableListCard
-          title="หมวดหมู่สินค้า"
-          description="ใช้กับตารางสินค้า ตัวกรอง และปุ่มหมวดบนหน้าร้าน — ลบได้เมื่อไม่มีสินค้าใช้"
+          title="ประเภทสินค้า"
+          description=""
           endpoint="/api/admin/categories"
           fields={[
-            { key: "th", label: "ชื่อหมวด (ไทย)", placeholder: "เช่น อาหารเม็ด" },
-            { key: "label", label: "ชื่อหมวด (EN)", placeholder: "e.g. Kibble" },
-          ]}
-        />
-        <EditableListCard
-          title="ช่วงวัย"
-          description="ใช้กับฟอร์มสินค้าและตัวกรอง — ลบได้เมื่อไม่มีสินค้าใช้"
-          endpoint="/api/admin/life-stages"
-          fields={[
-            { key: "th", label: "ชื่อช่วงวัย (ไทย)", placeholder: "เช่น โตเต็มวัย" },
+            { key: "th", label: "ชื่อ", placeholder: "เช่น อาหารทะเลอบแห้ง" },
           ]}
         />
       </div>

@@ -1,21 +1,19 @@
 import { Navbar } from "@/components/landing/Navbar";
 import { Hero } from "@/components/landing/Hero";
-import { FeedCalculator } from "@/components/landing/FeedCalculator";
 import { ProductGrid } from "@/components/landing/ProductGrid";
-import { Atelier } from "@/components/landing/Atelier";
 import { Footer } from "@/components/landing/Footer";
 import { CartDrawer } from "@/components/landing/CartDrawer";
 import { CartProvider } from "@/lib/cart-context";
+import { StorefrontSearchProvider } from "@/lib/storefront-search-context";
 import { getStorefrontCatalog } from "@/lib/storefront-catalog";
-import { getStorefrontSettings } from "@/lib/storefront-settings";
 import {
   configuredSubscriptionIntervals,
   getStoreConfiguration,
   type StoreConfiguration,
 } from "@/lib/store-configuration";
+import { buildRegularProductDisplayRanks } from "@/lib/storefront-product-order";
 import { PRODUCTS, SHOP, type Product } from "./products-data";
 
-// อ่าน toggle ของ section จาก settings ทุก request — ปิดจากหลังบ้านแล้วเห็นผลทันที
 export const dynamic = "force-dynamic";
 
 const SITE = "https://petto.uplifttech.dev";
@@ -73,45 +71,34 @@ const storeJsonLd = (
  * before the catalogue is passed to the client-side cart.
  */
 export default async function HomePage() {
-  // Section toggles + เนื้อหา + แคตตาล็อกสินค้า มาจากหลังบ้านทั้งหมด
-  // (Hero + ตารางสินค้าเป็นแกน ปิดไม่ได้)
-  const [
-    { products, categories },
-    storeConfiguration,
-    storefrontSettings,
-  ] = await Promise.all([
+  const [{ products, categories }, storeConfiguration] = await Promise.all([
     getStorefrontCatalog(),
     getStoreConfiguration(),
-    getStorefrontSettings(),
   ]);
-  const { showFeedCalculator, showAtelier, atelier } = storefrontSettings;
   const subscriptionIntervals =
     configuredSubscriptionIntervals(storeConfiguration);
+  const displayRanks = buildRegularProductDisplayRanks(products);
   return (
     <CartProvider
       products={products}
       subscriptionIntervals={subscriptionIntervals}
     >
-      <script type="application/ld+json" suppressHydrationWarning>
-        {JSON.stringify(storeJsonLd(products, storeConfiguration))}
-      </script>
-      <Navbar
-        storeName={storeConfiguration.store.name}
-        showFeedCalc={showFeedCalculator}
-        showAtelier={showAtelier}
-      />
-      <CartDrawer shipping={storeConfiguration.shipping} />
-      <main id="top">
-        <Hero />
-        {showFeedCalculator && <FeedCalculator />}
-        <ProductGrid
-          products={products}
-          categories={categories}
-          subscriptionIntervals={subscriptionIntervals}
-        />
-        {showAtelier && <Atelier content={atelier} />}
-      </main>
-      <Footer configuration={storeConfiguration} />
+      <StorefrontSearchProvider>
+        <script type="application/ld+json" suppressHydrationWarning>
+          {JSON.stringify(storeJsonLd(products, storeConfiguration))}
+        </script>
+        <Navbar storeName={storeConfiguration.store.name} />
+        <CartDrawer shipping={storeConfiguration.shipping} />
+        <main id="top">
+          <Hero />
+          <ProductGrid
+            products={products}
+            categories={categories}
+            displayRanks={displayRanks}
+          />
+        </main>
+        <Footer configuration={storeConfiguration} />
+      </StorefrontSearchProvider>
     </CartProvider>
   );
 }

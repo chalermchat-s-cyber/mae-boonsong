@@ -9,12 +9,14 @@ import {
   Paperclip,
   QrCode,
   Repeat,
+  XCircle,
 } from "lucide-react";
 
 import { StatusPill } from "@/components/admin/AdminShell";
 import { ProviderIcon } from "@/components/marks/ProviderIcon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,6 +64,10 @@ export default function ProfilePage() {
   const [submitting, setSubmitting] = React.useState(false);
   const slipInputRef = React.useRef<HTMLInputElement>(null);
 
+  const [cancelling, setCancelling] = React.useState<Order | null>(null);
+  const [cancellingSubmitting, setCancellingSubmitting] = React.useState(false);
+  const [cancelError, setCancelError] = React.useState<string | null>(null);
+
   /** Opens the payment dialog and loads the currently enabled store methods. */
   const openPay = (o: Order) => {
     setPaying(o);
@@ -90,6 +96,23 @@ export default function ProfilePage() {
   // จัดส่งแล้ว → ลูกค้ากดยืนยันรับของ (ลง statusLog ฝั่ง server)
   const confirmReceived = async (o: Order) => {
     await fetch(`/api/profile/orders/${o.id}/confirm`, { method: "POST" });
+    refresh();
+  };
+
+  const confirmCancel = async () => {
+    if (!cancelling) return;
+    setCancellingSubmitting(true);
+    setCancelError(null);
+    const res = await fetch(`/api/profile/orders/${cancelling.id}/cancel`, {
+      method: "POST",
+    });
+    setCancellingSubmitting(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setCancelError(body?.error ?? "ยกเลิกคำสั่งซื้อไม่สำเร็จ");
+      return;
+    }
+    setCancelling(null);
     refresh();
   };
 
@@ -135,7 +158,7 @@ export default function ProfilePage() {
           >
             <ArrowLeft className="size-4" aria-hidden /> กลับหน้าร้าน
           </Link>
-          <span className="display text-lg tracking-tight">PETTO</span>
+          <span className="display text-lg tracking-tight">Mae Boonsong</span>
           <SignOutLink />
         </div>
       </header>
@@ -178,7 +201,7 @@ export default function ProfilePage() {
               <div className="flex gap-6 text-center">
                 <div>
                   <p className="display text-2xl">{user.orders}</p>
-                  <p className="text-xs text-stone">ออเดอร์</p>
+                  <p className="text-xs text-stone">รายการสั่งซื้อ</p>
                 </div>
                 <div>
                   <p className="display text-2xl">฿{thb(user.spent)}</p>
@@ -209,7 +232,7 @@ export default function ProfilePage() {
             </div>
           ) : profile.orders.length === 0 ? (
             <div className="rounded-lg border border-dashed border-carbon/15 bg-paper px-5 py-10 text-center text-sm text-stone">
-              ยังไม่มีออเดอร์ —{" "}
+              ยังไม่มีรายการสั่งซื้อ —{" "}
               <Link href="/#shop" className="text-rust underline-offset-4 hover:underline">
                 เลือกซื้อสินค้า
               </Link>
@@ -279,22 +302,41 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {o.status === "pending" &&
-                  (o.payment.slipUrl ? (
-                    <p className="mt-3 flex items-center gap-1.5 rounded-md bg-carbon/[0.04] px-3 py-2 text-xs text-stone">
-                      <Paperclip className="size-3.5" aria-hidden />
-                      แนบสลิปแล้ว — รอร้านตรวจสอบและยืนยันการชำระเงิน
-                    </p>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="btn-tactile mt-3 w-full sm:w-auto"
-                      onClick={() => openPay(o)}
-                    >
-                      ชำระเงิน ฿{thb(o.total)}
-                    </Button>
-                  ))}
+                {o.status === "pending" && (
+                  <div className="mt-3 space-y-2">
+                    {o.payment.slipUrl && (
+                      <p className="flex items-center gap-1.5 rounded-md bg-carbon/[0.04] px-3 py-2 text-xs text-stone">
+                        <Paperclip className="size-3.5" aria-hidden />
+                        แนบสลิปแล้ว — รอร้านตรวจสอบและยืนยันการชำระเงิน
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!o.payment.slipUrl && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="btn-tactile min-w-0 flex-1 sm:flex-none"
+                          onClick={() => openPay(o)}
+                        >
+                          ชำระเงิน ฿{thb(o.total)}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="btn-tactile min-w-0 flex-1 sm:flex-none"
+                        onClick={() => {
+                          setCancelError(null);
+                          setCancelling(o);
+                        }}
+                      >
+                        <XCircle className="size-4 shrink-0" aria-hidden />
+                        ยกเลิกคำสั่งซื้อ
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 {o.status === "shipped" && (
                   <Button
@@ -453,6 +495,25 @@ export default function ProfilePage() {
           </div>
         )}
       </FormDialog>
+
+      <ConfirmDeleteDialog
+        open={cancelling != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelling(null);
+            setCancelError(null);
+          }
+        }}
+        title="ยกเลิกคำสั่งซื้อ?"
+        description={
+          cancelError ??
+          "คำสั่งซื้อจะถูกยกเลิกและสินค้าจะถูกคืนเข้าสต๊อก — การกระทำนี้ไม่สามารถยกเลิกได้"
+        }
+        itemName={cancelling?.id}
+        confirmLabel="ยกเลิกคำสั่งซื้อ"
+        loading={cancellingSubmitting}
+        onConfirm={confirmCancel}
+      />
     </div>
   );
 }

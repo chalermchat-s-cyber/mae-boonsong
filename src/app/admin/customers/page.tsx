@@ -64,7 +64,7 @@ const COLUMNS: ColumnDef<Customer>[] = [
   },
   {
     id: "orders",
-    header: "ออเดอร์",
+    header: "รายการสั่งซื้อ",
     accessor: (c) => c.orders,
     sortable: true,
     align: "center",
@@ -264,7 +264,7 @@ export default function AdminCustomers() {
 
   return (
     <>
-      <PageHead eyebrow="People" title="ลูกค้า" />
+      <PageHead title="ลูกค้า" />
 
       {apiError ? (
         <p

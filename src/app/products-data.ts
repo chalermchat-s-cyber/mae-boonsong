@@ -376,8 +376,8 @@ export const PRODUCTS: Product[] = [
 ];
 
 export const SHOP = {
-  name: "PETTO",
-  tagline: "For the long walk",
+  name: "Mae Boonsong",
+  tagline: "Mae Boonsong",
   th: "อาหารคู่ใจหมา · สำหรับการเดินไกล",
   reviews: PRODUCTS.reduce((a, p) => a + p.ratingCount, 0),
   subscribers: 3247,

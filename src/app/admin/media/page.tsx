@@ -146,6 +146,7 @@ export default function AdminMedia() {
   const [pendingDelete, setPendingDelete] = React.useState<MediaItem[] | null>(
     null,
   );
+  const [deleteError, setDeleteError] = React.useState("");
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   const upload = async (files: FileList | null) => {
@@ -162,11 +163,19 @@ export default function AdminMedia() {
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    await fetch("/api/admin/media", {
+    setDeleteError("");
+    const res = await fetch("/api/admin/media", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: pendingDelete.map((m) => m.id) }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setDeleteError(
+        typeof data.error === "string" ? data.error : "ลบรูปภาพไม่สำเร็จ",
+      );
+      return;
+    }
     clearSelectionRef.current?.();
     setPendingDelete(null);
     refresh();
@@ -181,8 +190,7 @@ export default function AdminMedia() {
   return (
     <>
       <PageHead
-        eyebrow="Assets"
-        title="มีเดีย"
+        title="รูปภาพ"
         action={
           !loading ? (
             <div className="text-right">
@@ -279,10 +287,9 @@ export default function AdminMedia() {
           extra: (m) => <CopyUrlButton url={m.url} />,
           onDelete: (m) => {
             clearSelectionRef.current = null;
+            setDeleteError("");
             setPendingDelete([m]);
           },
-          // Catalog images back the storefront — only uploads are deletable.
-          canDelete: (m) => m.source === "upload",
         }}
         toolbar={
           <Button
@@ -310,7 +317,8 @@ export default function AdminMedia() {
               size="sm"
               onClick={() => {
                 clearSelectionRef.current = clear;
-                setPendingDelete(selected.filter((m) => m.source === "upload"));
+                setDeleteError("");
+                setPendingDelete(selected);
               }}
             >
               <Trash2 className="size-4" aria-hidden /> ลบที่เลือก
@@ -322,7 +330,10 @@ export default function AdminMedia() {
       <ConfirmDeleteDialog
         open={pendingDelete != null}
         onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
+          if (!open) {
+            setPendingDelete(null);
+            setDeleteError("");
+          }
         }}
         itemType="ไฟล์"
         itemName={
@@ -330,6 +341,7 @@ export default function AdminMedia() {
             ? pendingDelete[0].name
             : `${pendingDelete?.length ?? 0} ไฟล์`
         }
+        disabledReason={deleteError || null}
         onConfirm={confirmDelete}
       />
     </>

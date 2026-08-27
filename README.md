@@ -70,7 +70,7 @@ bun run dev        # → http://localhost:4242
 
 ### หลังบ้าน (`/admin`) — UI-only
 
-Dashboard, สินค้า, ออเดอร์, ลูกค้า, โปรโมชัน, ตั้งค่า — 6 หน้าในธีมเดียวกับหน้าร้าน (sidebar + topbar responsive, stat cards, กราฟรายได้, ตาราง data-table พร้อม search/filter/bulk action) ข้อมูลต่อกับ Supabase (Prisma) ผ่าน API routes
+Dashboard, สินค้า, รายการสั่งซื้อ, ลูกค้า, โปรโมชัน, ตั้งค่า — 6 หน้าในธีมเดียวกับหน้าร้าน (sidebar + topbar responsive, stat cards, กราฟรายได้, ตาราง data-table พร้อม search/filter/bulk action) ข้อมูลต่อกับ Supabase (Prisma) ผ่าน API routes
 
 ## โครงสร้างโปรเจกต์
 

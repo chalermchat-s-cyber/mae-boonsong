@@ -1,34 +1,4 @@
-import Link from "next/link";
 import type { StoreConfiguration } from "@/lib/store-configuration";
-
-const COLS = [
-  {
-    title: "Shop",
-    links: [
-      { href: "#shop", label: "All bags" },
-      { href: "#shop", label: "Kibble" },
-      { href: "#shop", label: "Treats" },
-      { href: "#shop", label: "Chews" },
-    ],
-  },
-  {
-    title: "Tools",
-    links: [
-      { href: "#feed-calc", label: "Feed calculator" },
-      { href: "#shop", label: "Subscribe & save" },
-      { href: "/transition", label: "How to switch" },
-    ],
-  },
-  {
-    title: "Practicalities",
-    links: [
-      { href: "/shipping", label: "Shipping" },
-      { href: "/returns", label: "Returns" },
-      { href: "/privacy", label: "Privacy" },
-      { href: "/terms", label: "Terms" },
-    ],
-  },
-];
 
 export function Footer({
   configuration,
@@ -40,7 +10,7 @@ export function Footer({
     <footer className="relative bg-carbon text-bone border-t border-bone/8">
       <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-24 md:pt-32 pb-12">
         <div className="mb-20 md:mb-32">
-          <h2 className="display text-[clamp(5rem,18vw,16rem)] leading-[0.85] text-bone/95 select-none">
+          <h2 className="display text-[clamp(3rem,10vw,8rem)] leading-[0.9] text-bone/95 select-none">
             {configuration.store.name}
           </h2>
           <div className="rust-rule mt-6 max-w-2xl" />
@@ -53,9 +23,9 @@ export function Footer({
             </p>
             <address className="not-italic mt-5 space-y-1 text-sm leading-relaxed">
               <p className="font-thai text-bone/75">
-                ซอยทองหล่อ 17 แขวงคลองตันเหนือ
+                352ถ.สุขุมวิท ต.แสนสุข
                 <br />
-                วัฒนา กรุงเทพฯ 10110
+                อ.เมือง จ.ชลบุรี 20130
               </p>
               <p className="text-bone/75 pt-3">
                 {configuration.store.email}
@@ -65,27 +35,7 @@ export function Footer({
             </address>
           </div>
 
-          {COLS.map((c) => (
-            <div key={c.title} className="md:col-span-2">
-              <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-rust mb-5">
-                {c.title}
-              </p>
-              <ul className="mt-5 space-y-3 text-sm">
-                {c.links.map((l) => (
-                  <li key={l.label}>
-                    <Link
-                      href={l.href}
-                      className="text-bone/70 hover:text-rust transition-colors"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-          <div className="md:col-span-2">
+          <div className="md:col-span-4 md:col-start-9">
             <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-rust mb-5">
               Delivery
             </p>

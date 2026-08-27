@@ -7,15 +7,22 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || PKG_VERSION;
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "qlxoukjtwtlcrcktvqqw.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
+    ],
   },
+
   env: {
     NEXT_PUBLIC_APP_VERSION: APP_VERSION,
   },
-  // Defence-in-depth for user uploads: bytes are magic-sniffed at upload time
-  // (media-storage.ts), and anything under /uploads additionally can never
-  // execute script or be MIME-sniffed into something active.
+
   async headers() {
     return [
       {

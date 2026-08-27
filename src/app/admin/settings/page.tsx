@@ -9,9 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import type { StoreConfiguration } from "@/lib/store-configuration";
-import type { PaymentSettings, StorefrontSettings } from "../_data";
+import type { PaymentSettings } from "../_data";
 
 function Field({
   label,
@@ -42,39 +41,6 @@ function Field({
   );
 }
 
-/**
- * Keeps the original compact discount row while allowing the percentage to be
- * edited inline.
- */
-function DiscountField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="flex items-center justify-between rounded-md bg-bone px-3 py-2.5 text-sm">
-      <span className="text-carbon">{label}</span>
-      <span className="flex items-center gap-1 font-medium text-rust">
-        ลด
-        <Input
-          type="number"
-          min={0}
-          max={90}
-          value={value}
-          aria-label={`${label} discount percentage`}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-6 w-12 border-0 bg-transparent px-1 text-right text-rust shadow-none focus-visible:ring-1"
-        />
-        %
-      </span>
-    </label>
-  );
-}
-
 function Card({
   title,
   className,
@@ -93,16 +59,16 @@ function Card({
 }
 
 /**
- * Edits the store identity, shipping rules, and subscription discounts used by
- * both the storefront preview and the server-side checkout calculation.
+ * Edits the store identity and shipping rules used by the storefront preview
+ * and the server-side checkout calculation.
  */
 function StoreConfigurationCards() {
   const [config, setConfig] = React.useState<StoreConfiguration | null>(null);
   const [savingSection, setSavingSection] = React.useState<
-    "store" | "shipping" | "subscription" | null
+    "store" | "shipping" | null
   >(null);
   const [message, setMessage] = React.useState<{
-    section: "store" | "shipping" | "subscription" | "load";
+    section: "store" | "shipping" | "load";
     text: string;
   } | null>(null);
 
@@ -125,9 +91,7 @@ function StoreConfigurationCards() {
       );
   }, []);
 
-  const save = async (
-    section: "store" | "shipping" | "subscription",
-  ) => {
+  const save = async (section: "store" | "shipping") => {
     if (!config) return;
     setSavingSection(section);
     setMessage(null);
@@ -138,11 +102,7 @@ function StoreConfigurationCards() {
         body: JSON.stringify({
           section,
           value:
-            section === "store"
-              ? config.store
-              : section === "shipping"
-                ? config.shipping
-                : config.subscriptionDiscounts,
+            section === "store" ? config.store : config.shipping,
         }),
       });
       const data = await response.json();
@@ -239,50 +199,6 @@ function StoreConfigurationCards() {
                 <Loader2 className="animate-spin" aria-hidden />
               )}
               บันทึกการจัดส่ง
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card title="ส่วนลดสมาชิกรายรอบ">
-        <div className="flex flex-col gap-2">
-          {(["4w", "6w", "8w"] as const).map((interval) => (
-            <DiscountField
-              key={interval}
-              label={`ทุก ${interval.replace("w", "")} สัปดาห์`}
-              value={Math.round(config.subscriptionDiscounts[interval] * 100)}
-              onChange={(value) =>
-                setConfig((current) =>
-                  current
-                    ? {
-                        ...current,
-                        subscriptionDiscounts: {
-                          ...current.subscriptionDiscounts,
-                          [interval]: Math.min(
-                            0.9,
-                            Math.max(0, (Number(value) || 0) / 100),
-                          ),
-                        },
-                      }
-                    : current,
-                )
-              }
-            />
-          ))}
-          <div className="mt-2 flex items-center justify-end gap-3">
-            {message?.section === "subscription" && (
-              <span className="text-xs text-stone">{message.text}</span>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => save("subscription")}
-              disabled={savingSection !== null}
-            >
-              {savingSection === "subscription" && (
-                <Loader2 className="animate-spin" aria-hidden />
-              )}
-              บันทึกส่วนลด
             </Button>
           </div>
         </div>
@@ -542,235 +458,16 @@ function PaymentCard() {
   );
 }
 
-/**
- * เปิด/ปิด section เสริมของหน้า landing (เครื่องคำนวณอาหาร, เรื่องเรา) —
- * ลูกค้าบางเจ้าไม่อยากได้ก็ปิดจากตรงนี้ หน้าเว็บ + เมนู nav ซ่อนให้ทันที
- */
-function StorefrontCard() {
-  const [settings, setSettings] = React.useState<StorefrontSettings | null>(null);
-  const [saving, setSaving] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
-  const [saveError, setSaveError] = React.useState("");
-
-  React.useEffect(() => {
-    void fetch("/api/admin/settings/storefront")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || "โหลดการตั้งค่าหน้าร้านไม่สำเร็จ");
-        }
-        return data;
-      })
-      .then(setSettings);
-  }, []);
-
-  const toggle = (key: keyof StorefrontSettings, value: boolean) =>
-    setSettings((s) => (s ? { ...s, [key]: value } : s));
-
-  const save = async () => {
-    if (!settings) return;
-    setSaving(true);
-    setSaved(false);
-    setSaveError("");
-    try {
-      const res = await fetch("/api/admin/settings/storefront", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || "บันทึกการตั้งค่าหน้าร้านไม่สำเร็จ");
-      }
-      setSettings(data as StorefrontSettings);
-      setSaved(true);
-    } catch (error) {
-      setSaveError(
-        error instanceof Error
-          ? error.message
-          : "บันทึกการตั้งค่าหน้าร้านไม่สำเร็จ",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (!settings) {
-    return <Skeleton className="h-28 w-full rounded-md" />;
-  }
-
-  const setAtelier = <K extends keyof StorefrontSettings["atelier"]>(
-    key: K,
-    value: StorefrontSettings["atelier"][K],
-  ) =>
-    setSettings((s) =>
-      s ? { ...s, atelier: { ...s.atelier, [key]: value } } : s,
-    );
-
-  const SECTIONS: {
-    key: "showFeedCalculator" | "showAtelier";
-    th: string;
-    desc: string;
-  }[] = [
-    {
-      key: "showFeedCalculator",
-      th: "เครื่องคำนวณอาหาร (Feed calc)",
-      desc: "section คำนวณปริมาณอาหารตามน้ำหนัก/วัยของหมา",
-    },
-    {
-      key: "showAtelier",
-      th: "เรื่องเรา (Atelier)",
-      desc: "section เล่าเรื่องครัวและแหล่งวัตถุดิบ",
-    },
-  ];
-
-  return (
-    <div className="space-y-3">
-      <p className="text-xs text-stone">
-        Hero และตารางสินค้าเป็นแกนของร้าน — ปิดไม่ได้ ส่วนด้านล่างเลือกเปิด/ปิดได้
-        เมนูบน Navbar จะซ่อนตามอัตโนมัติ
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {SECTIONS.map((s) => (
-          <label
-            key={s.key}
-            className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-carbon/10 bg-bone px-3 py-2.5"
-          >
-            <span>
-              <span className="block text-sm font-medium text-carbon">{s.th}</span>
-              <span className="block text-xs text-stone">{s.desc}</span>
-            </span>
-            <Checkbox
-              checked={settings[s.key]}
-              onCheckedChange={(v) => toggle(s.key, v)}
-            />
-          </label>
-        ))}
-      </div>
-
-      {/* ── เรื่องราวร้าน (Atelier) — แก้เนื้อหาที่โชว์หน้าเว็บ ── */}
-      {settings.showAtelier && (
-        <div className="space-y-3 rounded-md border border-carbon/10 bg-bone p-4">
-          <p className="text-sm font-semibold text-carbon">
-            เนื้อหา &quot;เรื่องของเรา&quot;
-          </p>
-          <div className="grid gap-3 lg:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="at-eyebrow">ป้ายหัวเรื่อง</Label>
-              <Input
-                id="at-eyebrow"
-                value={settings.atelier.eyebrow}
-                onChange={(e) => setAtelier("eyebrow", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5 lg:row-span-2">
-              <Label htmlFor="at-headline">
-                หัวเรื่องใหญ่ (ขึ้นบรรทัดใหม่ได้ — บรรทัดที่ 2 เป็นสีส้ม)
-              </Label>
-              <Textarea
-                id="at-headline"
-                rows={3}
-                value={settings.atelier.headline}
-                onChange={(e) => setAtelier("headline", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="at-intro">ย่อหน้าแนะนำ</Label>
-              <Textarea
-                id="at-intro"
-                rows={3}
-                value={settings.atelier.intro}
-                onChange={(e) => setAtelier("intro", e.target.value)}
-              />
-            </div>
-            {settings.atelier.paragraphs.map((p, i) => (
-              <div key={i} className="space-y-1.5">
-                <Label htmlFor={`at-p${i}`}>เนื้อเรื่องย่อหน้าที่ {i + 1}</Label>
-                <Textarea
-                  id={`at-p${i}`}
-                  rows={3}
-                  value={p}
-                  onChange={(e) =>
-                    setAtelier(
-                      "paragraphs",
-                      settings.atelier.paragraphs.map((x, xi) =>
-                        xi === i ? e.target.value : x,
-                      ) as StorefrontSettings["atelier"]["paragraphs"],
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {settings.atelier.stats.map((s, i) => (
-              <div key={i} className="space-y-1.5">
-                <Input
-                  aria-label={`หัวข้อสถิติ ${i + 1}`}
-                  value={s.k}
-                  onChange={(e) =>
-                    setAtelier(
-                      "stats",
-                      settings.atelier.stats.map((x, xi) =>
-                        xi === i ? { ...x, k: e.target.value } : x,
-                      ),
-                    )
-                  }
-                  className="font-mono text-xs"
-                />
-                <Input
-                  aria-label={`ค่าสถิติ ${i + 1}`}
-                  value={s.v}
-                  onChange={(e) =>
-                    setAtelier(
-                      "stats",
-                      settings.atelier.stats.map((x, xi) =>
-                        xi === i ? { ...x, v: e.target.value } : x,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-end gap-3">
-        {saveError && (
-          <span role="alert" className="text-xs text-destructive">
-            {saveError}
-          </span>
-        )}
-        {saved && !saving && (
-          <span className="inline-flex items-center gap-1 text-xs text-stone">
-            <Check className="size-3.5 text-rust" aria-hidden /> บันทึกแล้ว —
-            เปิดหน้าร้านดูได้เลย
-          </span>
-        )}
-        <Button type="button" size="sm" onClick={save} disabled={saving}>
-          {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          บันทึกหน้าร้าน
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function AdminSettings() {
   return (
     <>
-      <PageHead eyebrow="Configuration" title="ตั้งค่าร้าน" />
+      <PageHead title="ตั้งค่าร้าน" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <StoreConfigurationCards />
 
         <Card title="การชำระเงิน (ไม่ผ่าน gateway)">
           <PaymentCard />
-        </Card>
-
-        <Card title="หน้าร้าน — เปิด/ปิด section" className="lg:col-span-2">
-          <StorefrontCard />
         </Card>
       </div>
     </>

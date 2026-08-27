@@ -1,43 +1,34 @@
 import { NextResponse } from "next/server";
 
-import type { OrderStatus } from "@/generated/prisma/client";
 import { AuthorizationError, requirePermission } from "@/lib/auth/authorization";
+import { permanentlyDeleteOrders } from "@/lib/order-delete";
 import { orderInclude, presentAdminOrder } from "@/lib/order-presenter";
+import {
+  canTransition,
+  orderStatusErrorMessage,
+  parseUiOrderStatus,
+  UI_TO_DB,
+} from "@/lib/order-status";
 import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ id: string }> };
 
-const STATUS: Record<string, OrderStatus> = {
-  pending: "PENDING",
-  paid: "PAID",
-  processing: "PROCESSING",
-  shipped: "SHIPPED",
-  delivered: "DELIVERED",
-  cancelled: "CANCELLED",
-};
-const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING: ["PAID", "CANCELLED"],
-  PAID: ["PROCESSING", "SHIPPED", "CANCELLED"],
-  PROCESSING: ["SHIPPED", "CANCELLED"],
-  SHIPPED: ["DELIVERED"],
-  DELIVERED: [],
-  CANCELLED: [],
-};
-
 /**
  * Moves one order through an allowed status transition.
- * Approving payment updates the submitted payment record; cancelling restores
- * inventory; every successful transition appends an order history entry.
+ * Approving payment updates the submitted payment record when one exists;
+ * cancelling restores inventory; every successful transition appends an order
+ * history entry.
  */
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const auth = await requirePermission("order.update");
     const { id } = await params;
     const body = await req.json();
-    const nextStatus = STATUS[String(body.status)];
-    if (!nextStatus) {
+    const uiStatus = parseUiOrderStatus(body.status);
+    if (!uiStatus) {
       return NextResponse.json({ error: "invalid status" }, { status: 400 });
     }
+    const nextStatus = UI_TO_DB[uiStatus];
     const order = await prisma.order.findUnique({
       where: { orderNumber: id },
       include: { items: true, payments: { orderBy: { createdAt: "desc" } } },
@@ -50,18 +41,9 @@ export async function PATCH(req: Request, { params }: Params) {
       });
       return NextResponse.json(await presentAdminOrder(unchanged));
     }
-    if (!TRANSITIONS[order.status].includes(nextStatus)) {
+    if (!canTransition(order.status, nextStatus)) {
       return NextResponse.json(
         { error: `cannot change ${order.status} to ${nextStatus}` },
-        { status: 409 },
-      );
-    }
-    if (
-      nextStatus === "PAID" &&
-      !order.payments.some((payment) => payment.status === "SUBMITTED")
-    ) {
-      return NextResponse.json(
-        { error: "no submitted payment to approve" },
         { status: 409 },
       );
     }
@@ -74,16 +56,18 @@ export async function PATCH(req: Request, { params }: Params) {
       if (nextStatus === "PAID") {
         const payment = order.payments.find(
           (candidate) => candidate.status === "SUBMITTED",
-        )!;
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            status: "APPROVED",
-            reviewedBy: auth.userId,
-            reviewedAt: new Date(),
-            reviewNote: String(body.note ?? "").trim() || null,
-          },
-        });
+        );
+        if (payment) {
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: {
+              status: "APPROVED",
+              reviewedBy: auth.userId,
+              reviewedAt: new Date(),
+              reviewNote: String(body.note ?? "").trim() || null,
+            },
+          });
+        }
       }
       if (nextStatus === "CANCELLED") {
         for (const item of order.items) {
@@ -131,17 +115,24 @@ export async function PATCH(req: Request, { params }: Params) {
 }
 
 /**
- * Provides the single-order cancellation endpoint used by the admin UI.
- * It delegates to PATCH so cancellation validation, inventory restoration, and
- * status-history logging remain identical across both route methods.
+ * Permanently deletes one order from the database.
  */
-export async function DELETE(req: Request, context: Params) {
-  return PATCH(
-    new Request(req.url, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", cookie: req.headers.get("cookie") ?? "" },
-      body: JSON.stringify({ status: "cancelled", note: "ยกเลิกคำสั่งซื้อ" }),
-    }),
-    context,
-  );
+export async function DELETE(_req: Request, { params }: Params) {
+  try {
+    const auth = await requirePermission("order.update");
+    const { id } = await params;
+    const { deleted, missing } = await permanentlyDeleteOrders([id], auth.userId);
+    if (!deleted.length) {
+      return NextResponse.json({ error: "not found", missing }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true, deleted });
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json(
+        { error: orderStatusErrorMessage(error.message) },
+        { status: error.status },
+      );
+    }
+    throw error;
+  }
 }

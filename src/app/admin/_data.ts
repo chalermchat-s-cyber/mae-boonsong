@@ -1,11 +1,18 @@
 // Admin mock data — UI-only (no backend yet). Orders and customers are sample
 // records; products reuse the storefront catalogue from products-data.ts.
 
-export type OrderStatus = "pending" | "paid" | "shipped" | "delivered" | "cancelled";
+export type OrderStatus =
+  | "pending"
+  | "paid"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
 
 export const ORDER_STATUS: Record<OrderStatus, { th: string; tone: string }> = {
   pending: { th: "รอชำระ", tone: "warning" },
   paid: { th: "ชำระแล้ว", tone: "info" },
+  processing: { th: "กำลังเตรียม", tone: "info" },
   shipped: { th: "จัดส่งแล้ว", tone: "info" },
   delivered: { th: "สำเร็จ", tone: "success" },
   cancelled: { th: "ยกเลิก", tone: "muted" },
@@ -64,7 +71,7 @@ export type Order = {
   lines: OrderLine[];
   payment: OrderPayment;
   statusLog: OrderStatusLogEntry[];
-  /** มีเฉพาะออเดอร์ที่สั่งผ่านหน้าเว็บ — seed เก่าไม่มี */
+  /** มีเฉพาะรายการสั่งซื้อที่สั่งผ่านหน้าเว็บ — seed เก่าไม่มี */
   delivery?: OrderDelivery;
 };
 
@@ -76,7 +83,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดแกะไฮแลนด์ 3kg", qty: 1, image: "/img/products/highland-lamb-kibble.png" }, { name: "ตับกวางอบแห้ง 1kg", qty: 1, image: "/img/products/venison-liver-treats.png" }],
     payment: { method: null, slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-22T09:02:00+07:00", by: "ระบบ", note: "สร้างออเดอร์ · ใช้โค้ด PETTO150" },
+      { status: "pending", at: "2026-07-22T09:02:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อ · ใช้โค้ด PETTO150" },
     ],
   },
   {
@@ -86,7 +93,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดแกะไฮแลนด์ 3kg", qty: 1, image: "/img/products/highland-lamb-kibble.png" }],
     payment: { method: "promptpay", slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-22T07:41:00+07:00", by: "ระบบ", note: "สร้างออเดอร์รายรอบ (ลด 12%)" },
+      { status: "pending", at: "2026-07-22T07:41:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อรายรอบ (ลด 12%)" },
       { status: "paid", at: "2026-07-22T08:15:00+07:00", by: "Suphansa J.", note: "ตรวจสลิป PromptPay แล้ว — อนุมัติ" },
     ],
   },
@@ -97,7 +104,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดแซลม่อนแม่น้ำ 3kg", qty: 2, image: "/img/products/river-salmon-kibble.png" }, { name: "ปลาทูทอดกรอบ 1kg", qty: 1, image: "/img/products/ocean-mackerel-bites.png" }],
     payment: { method: "promptpay", slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-21T10:12:00+07:00", by: "ระบบ", note: "สร้างออเดอร์รายรอบ (ลด 12%)" },
+      { status: "pending", at: "2026-07-21T10:12:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อรายรอบ (ลด 12%)" },
       { status: "paid", at: "2026-07-21T11:03:00+07:00", by: "Suphansa J.", note: "ตรวจสลิปแล้ว — อนุมัติ" },
       { status: "shipped", at: "2026-07-22T09:30:00+07:00", by: "กิ๊ฟ แพ็คของ", note: "Kerry · TH01234567" },
     ],
@@ -109,7 +116,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดลูกหมาเนื้อหญ้า 1kg", qty: 1, image: "/img/products/puppy-grass-fed-kibble.png" }],
     payment: { method: "bank", slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-21T08:20:00+07:00", by: "ระบบ", note: "สร้างออเดอร์" },
+      { status: "pending", at: "2026-07-21T08:20:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อ" },
       { status: "paid", at: "2026-07-21T09:12:00+07:00", by: "Suphansa J.", note: "ตรวจยอดโอนแล้ว — อนุมัติ" },
       { status: "shipped", at: "2026-07-21T14:05:00+07:00", by: "กิ๊ฟ แพ็คของ" },
       { status: "delivered", at: "2026-07-22T11:40:00+07:00", by: "ระบบ", note: "ลูกค้ายืนยันรับสินค้า" },
@@ -122,7 +129,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "สตูเป็ดคอนฟี 1kg", qty: 2, image: "/img/products/duck-confit-stew.png" }, { name: "เขากวางขบเคี้ยว M", qty: 1, image: "/img/products/antler-chew-medium.png" }],
     payment: { method: "bank", slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-20T13:10:00+07:00", by: "ระบบ", note: "สร้างออเดอร์" },
+      { status: "pending", at: "2026-07-20T13:10:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อ" },
       { status: "paid", at: "2026-07-20T15:44:00+07:00", by: "Suphansa J." },
       { status: "shipped", at: "2026-07-21T10:00:00+07:00", by: "กิ๊ฟ แพ็คของ" },
       { status: "delivered", at: "2026-07-22T09:05:00+07:00", by: "ระบบ" },
@@ -135,7 +142,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดหมาวัยอาวุโส 3kg", qty: 2, image: "/img/products/senior-joint-kibble.png" }, { name: "ตับกวางอบแห้ง 1kg", qty: 2, image: "/img/products/venison-liver-treats.png" }],
     payment: { method: null, slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-20T18:22:00+07:00", by: "ระบบ", note: "สร้างออเดอร์ · ใช้โค้ด WELCOME12" },
+      { status: "pending", at: "2026-07-20T18:22:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อ · ใช้โค้ด WELCOME12" },
       { status: "cancelled", at: "2026-07-21T09:00:00+07:00", by: "ระบบ", note: "เกินกำหนดชำระ 12 ชม. — ยกเลิกอัตโนมัติ" },
     ],
   },
@@ -159,7 +166,7 @@ export const ORDERS: Order[] = [
     lines: [{ name: "เม็ดแซลม่อนแม่น้ำ 1kg", qty: 1, image: "/img/products/river-salmon-kibble.png" }, { name: "ปลาทูทอดกรอบ 1kg", qty: 1, image: "/img/products/ocean-mackerel-bites.png" }],
     payment: { method: "bank", slipUrl: null },
     statusLog: [
-      { status: "pending", at: "2026-07-19T11:00:00+07:00", by: "ระบบ", note: "สร้างออเดอร์" },
+      { status: "pending", at: "2026-07-19T11:00:00+07:00", by: "ระบบ", note: "สร้างรายการสั่งซื้อ" },
       { status: "paid", at: "2026-07-19T12:26:00+07:00", by: "Suphansa J." },
       { status: "shipped", at: "2026-07-19T16:00:00+07:00", by: "กิ๊ฟ แพ็คของ" },
       { status: "delivered", at: "2026-07-20T10:45:00+07:00", by: "ระบบ" },
@@ -236,49 +243,6 @@ export const PAYMENT_SETTINGS: PaymentSettings = {
   },
 };
 
-/* ── storefront settings ──
- * เปิด/ปิด section ของหน้า landing ที่ไม่ใช่แกนของร้าน (เช่น เครื่องคำนวณอาหาร,
- * เรื่องเรา) — ลูกค้าบางเจ้าไม่อยากได้ ก็ปิดจากหน้า ตั้งค่า ได้เลย
- * Hero กับตารางสินค้าเป็นแกนของร้าน ปิดไม่ได้ */
-
-export type AtelierContent = {
-  /** ป้ายเล็กเหนือหัวเรื่อง เช่น "The atelier · เรื่องของเรา" */
-  eyebrow: string;
-  /** หัวเรื่องใหญ่ — ขึ้นบรรทัดใหม่ด้วย \n (บรรทัดที่ 2 เป็นสี rust ตามดีไซน์) */
-  headline: string;
-  /** ย่อหน้าแนะนำใต้หัวเรื่อง */
-  intro: string;
-  /** เนื้อเรื่อง 2 ย่อหน้าฝั่งขวา */
-  paragraphs: [string, string];
-  /** ตัวเลข 3 ช่องท้าย section */
-  stats: { k: string; v: string }[];
-};
-
-export type StorefrontSettings = {
-  showFeedCalculator: boolean;
-  showAtelier: boolean;
-  atelier: AtelierContent;
-};
-
-export const STOREFRONT_SETTINGS: StorefrontSettings = {
-  showFeedCalculator: true,
-  showAtelier: true,
-  atelier: {
-    eyebrow: "The atelier · เรื่องของเรา",
-    headline: "One room,\none big window,\ntwelve sacks.",
-    intro:
-      "PETTO ก่อตั้งปี 2024 ในเช่าทาวน์เฮ้าส์เก่าสามชั้นย่านทองหล่อ ผู้ก่อตั้งสามคนคือสัตวแพทย์หนึ่ง นักเขียนหนึ่ง และเชฟอดีตที่หนึ่ง หิ้วถุงอาหารส่งเองทุกวันพุธในเขตวัฒนาและคลองเตย",
-    paragraphs: [
-      "เราเริ่มจากปัญหาของหมาตัวเอง — รับอาหารถุงเดิมมาสามปีแล้วยังคันผิว ขนร่วง ท้องเสียเป็นพัก ๆ เปลี่ยนหลายยี่ห้อก็ยังไม่ดี เลยลองทำเอง ค่อย ๆ ทดลองสูตรเดือนละหนึ่งสูตร เริ่มจากเม็ดเนื้อแกะ",
-      "สามปีผ่านไป สูตรของเรามีแปดสูตร ขายผ่านอินสตาแกรมกับเว็บนี้ ไม่เคยใส่ตามห้างไหน เพราะเราอยากรู้จักหมาทุกตัวที่กินอาหารเรา สมาชิกสามพันคนเศษ — บอกชื่อหมา เราจำได้",
-    ],
-    stats: [
-      { k: "Founded", v: "2024" },
-      { k: "Recipes", v: "08" },
-      { k: "Subscribers", v: "3.2k" },
-    ],
-  },
-};
 
 /* ── media library ──
  * ตอนนี้เก็บไฟล์ลง public/uploads/ + metadata ใน in-memory store (mock) —
@@ -293,7 +257,7 @@ export type MediaItem = {
   type: string;
   /** bytes */
   size: number;
-  /** catalog = ภาพสินค้าที่มากับระบบ (ลบไม่ได้) · upload = ไฟล์ที่แอดมินอัปโหลด */
+  /** catalog = ภาพสินค้าที่มากับระบบ · upload = ไฟล์ที่แอดมินอัปโหลด */
   source: "catalog" | "upload";
   by: string;
   uploadedAt: string;

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "PETTO — Bangkok dog-food atelier";
+export const alt = "Mae Boonsong — Bangkok dog-food atelier";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -42,7 +42,7 @@ export default function OGImage() {
               fontWeight: 700,
             }}
           >
-            PETTO
+            Mae Boonsong
           </div>
         </div>
 
@@ -68,7 +68,7 @@ export default function OGImage() {
               letterSpacing: "-0.04em",
             }}
           >
-            For the long walk.
+            Mae Boonsong
           </div>
           <div
             style={{

@@ -22,7 +22,7 @@ export type StoreConfiguration = {
 
 export const DEFAULT_STORE_CONFIGURATION: StoreConfiguration = {
   store: {
-    name: "PETTO",
+    name: "Mae Boonsong",
     email: "hello@petto.uplifttech.dev",
     phone: "093-130-4223",
   },

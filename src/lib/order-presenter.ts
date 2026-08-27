@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { DB_TO_UI } from "@/lib/order-status";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type OrderRecord = Prisma.OrderGetPayload<{
@@ -9,15 +10,6 @@ export type OrderRecord = Prisma.OrderGetPayload<{
     statusHistory: { orderBy: { createdAt: "asc" } };
   };
 }>;
-
-const STATUS = {
-  PENDING: "pending",
-  PAID: "paid",
-  PROCESSING: "paid",
-  SHIPPED: "shipped",
-  DELIVERED: "delivered",
-  CANCELLED: "cancelled",
-} as const;
 
 export function presentOrder(order: OrderRecord) {
   const payment = order.payments[0];
@@ -31,7 +23,7 @@ export function presentOrder(order: OrderRecord) {
     promoCode: order.promoCode,
     shipping: order.shipping,
     total: order.total,
-    status: STATUS[order.status],
+    status: DB_TO_UI[order.status],
     subscription: order.subscription,
     lines: order.items.map((item) => ({
       name: item.name,
@@ -49,7 +41,7 @@ export function presentOrder(order: OrderRecord) {
       status: payment?.status.toLowerCase() ?? null,
     },
     statusLog: order.statusHistory.map((entry) => ({
-      status: STATUS[entry.status],
+      status: DB_TO_UI[entry.status],
       at: entry.createdAt.toISOString(),
       by: entry.actorName,
       note: entry.note ?? undefined,

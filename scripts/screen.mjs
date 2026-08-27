@@ -13,7 +13,7 @@ await page.goto("http://localhost:4242", {
 await page.waitForTimeout(1500);
 await page.screenshot({ path: "screenshots/hero.png" });
 console.log("✓ hero");
-for (const id of ["feed-calc", "shop", "atelier"]) {
+for (const id of ["shop"]) {
   await page.evaluate((i) => {
     document.getElementById(i)?.scrollIntoView({ behavior: "instant", block: "start" });
   }, id);

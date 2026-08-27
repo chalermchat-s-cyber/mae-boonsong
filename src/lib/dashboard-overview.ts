@@ -162,7 +162,7 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
     lowStock: lowStock.map((variant) => {
       const product = variant.product.data as { nameEn?: string; name?: string };
       return {
-        name: product.nameEn ?? product.name ?? "Product",
+        name: product.name ?? product.nameEn ?? "สินค้า",
         variant: variant.name,
         stock: variant.stockOnHand,
       };

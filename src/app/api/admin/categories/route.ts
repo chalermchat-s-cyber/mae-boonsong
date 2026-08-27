@@ -42,10 +42,10 @@ export async function POST(req: Request) {
     const auth = await requirePermission("taxonomy.manage");
     const body = await req.json();
     const nameTh = String(body.th ?? "").trim();
-    const label = String(body.label ?? "").trim();
+    const label = String(body.label ?? body.th ?? "").trim();
     if (!nameTh || !label) {
       return NextResponse.json(
-        { error: "กรุณากรอกชื่อหมวดภาษาไทยและภาษาอังกฤษ" },
+        { error: "กรุณากรอกชื่อหมวดภาษาไทย" },
         { status: 422 },
       );
     }

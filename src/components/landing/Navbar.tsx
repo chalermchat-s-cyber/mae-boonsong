@@ -2,32 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
+import { useStorefrontSearch } from "@/lib/storefront-search-context";
+import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "#shop", label: "Shop", th: "สินค้า" },
-  { href: "#feed-calc", label: "Feed calc", th: "คำนวณ" },
-  { href: "#atelier", label: "Atelier", th: "เรื่องเรา" },
-  { href: "#journal", label: "Journal", th: "วารสาร" },
-];
-
-export function Navbar({
-  storeName = "PETTO",
-  showFeedCalc = true,
-  showAtelier = true,
-}: {
-  storeName?: string;
-  /** ซ่อนลิงก์ของ section ที่ถูกปิดจากหน้า ตั้งค่า → หน้าร้าน */
-  showFeedCalc?: boolean;
-  showAtelier?: boolean;
-}) {
+export function Navbar({ storeName: _storeName = "Mae Boonsong" }: { storeName?: string }) {
   const [scrolled, setScrolled] = useState(false);
   const { count, toggle } = useCart();
-  const nav = NAV.filter(
-    (n) =>
-      (n.href !== "#feed-calc" || showFeedCalc) &&
-      (n.href !== "#atelier" || showAtelier),
-  );
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -44,38 +26,16 @@ export function Navbar({
     >
       <div className="mx-auto max-w-[1400px] px-6 md:px-10">
         <nav
-          className={`flex items-center justify-between transition-all duration-500 ${
-            scrolled ? "glass-bone rounded-none px-6 py-3" : "px-0 py-0"
-          }`}
+          className={cn(
+            "grid w-full grid-cols-[1fr_minmax(12rem,2fr)_auto] items-center gap-x-3 transition-all duration-500 sm:gap-x-4",
+            scrolled ? "glass-bone rounded-none px-4 py-3 md:px-6" : "px-0 py-0",
+          )}
         >
-          <Link
-            href="#top"
-            className="group flex items-center gap-3"
-            aria-label={`${storeName} — home`}
-          >
-            <PettoMark className="h-7 w-7 text-carbon" />
-            <span className="display text-xl text-carbon">{storeName}</span>
-          </Link>
+          <div aria-hidden />
 
-          <ul className="hidden md:flex items-center gap-10">
-            {nav.map((n) => (
-              <li key={n.href}>
-                <Link
-                  href={n.href}
-                  className="group flex items-baseline gap-2 text-carbon/80 hover:text-carbon transition-colors"
-                >
-                  <span className="text-[13px] tracking-wide font-medium">
-                    {n.label}
-                  </span>
-                  <span className="font-thai text-[11px] text-carbon/45 group-hover:text-rust transition-colors">
-                    {n.th}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavbarSearch />
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/profile"
               aria-label="บัญชีของฉัน"
@@ -88,7 +48,7 @@ export function Navbar({
               type="button"
               onClick={toggle}
               aria-label="Open cart"
-              className="btn-tactile relative flex items-center gap-2 font-mono text-[11px] tracking-[0.25em] uppercase px-4 py-2.5 border border-carbon/15 text-carbon hover:border-rust hover:text-rust"
+              className="btn-tactile relative flex items-center gap-2 border border-carbon/15 px-3 py-2.5 font-mono text-[11px] tracking-[0.25em] text-carbon uppercase hover:border-rust hover:text-rust sm:px-4"
             >
               <BagIcon className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Bag</span>
@@ -106,23 +66,33 @@ export function Navbar({
   );
 }
 
-function PettoMark({ className }: { className?: string }) {
-  // Stylised petto profile — silhouette of dog face in profile
+function NavbarSearch() {
+  const { draft, setDraft, submitSearch } = useStorefrontSearch();
+
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    submitSearch();
+  };
+
   return (
-    <svg
-      viewBox="0 0 32 32"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <form
+      onSubmit={onSubmit}
+      className="relative w-full min-w-0 justify-self-stretch"
+      role="search"
     >
-      {/* simplified petto silhouette */}
-      <path d="M5 15 L 7 11 L 11 12 L 13 8 L 16 11 L 19 9 L 22 12 L 25 11 L 27 14 L 27 21 L 22 23 L 19 21 L 16 23 L 13 21 L 8 22 L 5 19 Z" />
-      <circle cx="22" cy="14" r="0.6" fill="currentColor" />
-    </svg>
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-carbon/40"
+        aria-hidden
+      />
+      <input
+        type="search"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder="Search"
+        aria-label="Search products"
+        className="h-9 w-full border border-carbon/15 bg-transparent pl-9 pr-3 text-[13px] text-carbon placeholder:text-carbon/40 outline-none transition-colors focus:border-carbon/30 md:h-10"
+      />
+    </form>
   );
 }
 

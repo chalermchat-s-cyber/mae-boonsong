@@ -184,7 +184,7 @@ export async function DELETE(req: Request) {
       if (customer._count.orders > 0) {
         failed.push({
           id: customer.id,
-          error: "ลูกค้ามีประวัติออเดอร์ จึงไม่สามารถลบได้",
+          error: "ลูกค้ามีประวัติรายการสั่งซื้อ จึงไม่สามารถลบได้",
         });
         continue;
       }

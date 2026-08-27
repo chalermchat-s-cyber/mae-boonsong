@@ -1,4 +1,5 @@
 import type { PaymentSettings, Promo } from "@/app/admin/_data";
+import { prisma } from "@/lib/prisma";
 
 export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   bankTransfer: { enabled: false, bank: "", accountNumber: "", accountName: "" },
@@ -55,4 +56,22 @@ export function parseUsageLimit(value: unknown): number | null {
   if (/ไม่จำกัด/i.test(normalized)) return null;
   const match = normalized.match(/\d+/);
   return match ? Number(match[0]) : null;
+}
+
+/** Permanently deletes promo codes and their redemption history. */
+export async function deletePromotions(codes: string[]) {
+  const normalized = [
+    ...new Set(codes.map((code) => code.trim().toUpperCase()).filter(Boolean)),
+  ];
+  if (!normalized.length) return { deleted: 0 };
+
+  return prisma.$transaction(async (tx) => {
+    await tx.promotionRedemption.deleteMany({
+      where: { promotionCode: { in: normalized } },
+    });
+    const result = await tx.promotion.deleteMany({
+      where: { code: { in: normalized } },
+    });
+    return { deleted: result.count };
+  });
 }

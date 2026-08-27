@@ -25,6 +25,10 @@ import {
 } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { ORDER_STATUS, thb, type Order, type OrderStatus } from "../_data";
+import {
+  allowedUiTransitions,
+  orderStatusErrorMessage,
+} from "@/lib/order-status";
 
 const fmtWhen = (iso: string) =>
   new Date(iso).toLocaleString("th-TH", {
@@ -37,7 +41,7 @@ const PAY_METHOD_TH = { bank: "โอนธนาคาร", promptpay: "PromptP
 const COLUMNS: ColumnDef<Order>[] = [
   {
     id: "id",
-    header: "ออเดอร์",
+    header: "รายการสั่งซื้อ",
     accessor: (o) => o.id,
     sortable: true,
     hideable: false,
@@ -180,12 +184,26 @@ export default function AdminOrders() {
   // Orders live behind /api/admin/orders; status changes and deletes go through the API.
   const [rows, setRows] = React.useState<Order[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [apiError, setApiError] = React.useState("");
 
   const refresh = React.useCallback(() => {
     void fetch("/api/admin/orders")
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error ?? "โหลดรายการสั่งซื้อไม่สำเร็จ");
+        }
+        return data;
+      })
       .then((data) => {
         setRows(data);
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        setApiError(
+          error instanceof Error ? error.message : "โหลดรายการสั่งซื้อไม่สำเร็จ",
+        );
         setLoading(false);
       });
   }, []);
@@ -200,6 +218,7 @@ export default function AdminOrders() {
 
   // delete confirmation (single row or bulk selection)
   const [pendingDelete, setPendingDelete] = React.useState<Order[] | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
   const clearSelectionRef = React.useRef<(() => void) | null>(null);
 
   /** Opens an order and prepares its current status for editing. */
@@ -207,37 +226,93 @@ export default function AdminOrders() {
     setViewing(o);
     setStatusValue(o.status);
     setStatusNote("");
+    setApiError("");
   };
+
+  const statusOptions = React.useMemo(() => {
+    if (!viewing) return [] as OrderStatus[];
+    const next = allowedUiTransitions(viewing.status);
+    return [viewing.status, ...next.filter((status) => status !== viewing.status)];
+  }, [viewing]);
 
   /** Persists an allowed status transition and appends its audit note. */
   const saveDetails = async () => {
     if (!viewing) return;
-    // The API appends a statusLog entry (who/when/note) — history never rewrites.
-    await fetch(`/api/admin/orders/${viewing.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: statusValue, note: statusNote }),
-    });
-    setViewing(null);
-    void refresh();
+    if (statusValue === viewing.status) {
+      setApiError("กรุณาเลือกสถานะใหม่ก่อนบันทึก");
+      return;
+    }
+    setSaving(true);
+    setApiError("");
+    try {
+      const response = await fetch(
+        `/api/admin/orders/${encodeURIComponent(viewing.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: statusValue, note: statusNote }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          orderStatusErrorMessage(String(body?.error ?? "บันทึกสถานะไม่สำเร็จ")),
+        );
+      }
+      setViewing(null);
+      refresh();
+    } catch (error) {
+      setApiError(
+        error instanceof Error ? error.message : "บันทึกสถานะไม่สำเร็จ",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  /** Cancels selected orders through the API instead of deleting sales history. */
+  /** Permanently deletes selected orders through the admin API. */
   const confirmDelete = async () => {
-    if (!pendingDelete) return;
-    await fetch("/api/admin/orders", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: pendingDelete.map((o) => o.id) }),
-    });
-    clearSelectionRef.current?.();
-    setPendingDelete(null);
-    void refresh();
+    if (!pendingDelete?.length) return;
+    setDeleting(true);
+    setApiError("");
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: pendingDelete.map((o) => o.id) }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          orderStatusErrorMessage(String(body?.error ?? "ลบรายการสั่งซื้อไม่สำเร็จ")),
+        );
+      }
+      if (body.missing?.length) {
+        setApiError(
+          `ลบสำเร็จ ${body.deleted.length} รายการ · ไม่พบ ${body.missing.length} รายการ`,
+        );
+      }
+      clearSelectionRef.current?.();
+      setPendingDelete(null);
+      refresh();
+    } catch (error) {
+      setApiError(
+        error instanceof Error ? error.message : "ลบรายการสั่งซื้อไม่สำเร็จ",
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <>
-      <PageHead eyebrow="Sales" title="ออเดอร์" />
+      <PageHead title="รายการสั่งซื้อ" />
+
+      {apiError && !viewing && (
+        <p className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          {apiError}
+        </p>
+      )}
 
       <DataTable
         columns={COLUMNS}
@@ -246,7 +321,7 @@ export default function AdminOrders() {
         onRowClick={openDetails}
         sortable
         searchable
-        searchPlaceholder="ค้นหาออเดอร์"
+        searchPlaceholder="ค้นหารายการสั่งซื้อ"
         filters={FILTERS}
         columnToggle
         stickyHeader
@@ -262,12 +337,13 @@ export default function AdminOrders() {
             clearSelectionRef.current = null;
             setPendingDelete([o]);
           },
+          deleteLabel: "ลบ",
         }}
         emptyState={
           <EmptyState
             icon={ReceiptText}
-            title="ไม่พบออเดอร์"
-            description="ยังไม่มีออเดอร์ที่ตรงกับเงื่อนไข ลองปรับตัวกรองหรือคำค้นหา"
+            title="ไม่พบรายการสั่งซื้อ"
+            description="ยังไม่มีรายการสั่งซื้อที่ตรงกับเงื่อนไข ลองปรับตัวกรองหรือคำค้นหา"
           />
         }
         bulkBar={(selected, clear) => (
@@ -292,7 +368,7 @@ export default function AdminOrders() {
         onOpenChange={(open) => {
           if (!open) setViewing(null);
         }}
-        title={`ออเดอร์ ${viewing?.id ?? ""}`}
+        title={`รายการสั่งซื้อ ${viewing?.id ?? ""}`}
         description={
           viewing
             ? `${viewing.customer} · ${viewing.date} · ${
@@ -301,11 +377,17 @@ export default function AdminOrders() {
             : undefined
         }
         onSave={saveDetails}
+        saving={saving}
         saveLabel="บันทึกสถานะ"
         scrollable
       >
         {viewing && (
           <div className="space-y-4">
+            {apiError && (
+              <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                {apiError}
+              </p>
+            )}
             {/* ── รายการ + ส่วนลด ── */}
             <div className="overflow-hidden rounded-md border border-carbon/10">
               {viewing.lines.map((l, i) => (
@@ -362,7 +444,7 @@ export default function AdminOrders() {
               </div>
             </div>
 
-            {/* ── ที่อยู่จัดส่ง (เฉพาะออเดอร์ที่สั่งผ่านหน้าเว็บ) ── */}
+            {/* ── ที่อยู่จัดส่ง (เฉพาะรายการสั่งซื้อที่สั่งผ่านหน้าเว็บ) ── */}
             {viewing.delivery && (
               <div className="space-y-1.5">
                 <Label>ที่อยู่จัดส่ง</Label>
@@ -457,21 +539,28 @@ export default function AdminOrders() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>เปลี่ยนสถานะเป็น</Label>
-                <Select
-                  value={statusValue}
-                  onValueChange={(v) => setStatusValue(v as OrderStatus)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(ORDER_STATUS) as OrderStatus[]).map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {ORDER_STATUS[s].th}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {statusOptions.length <= 1 ? (
+                  <p className="rounded-md border border-carbon/10 bg-bone px-3 py-2 text-sm text-stone">
+                    รายการสั่งซื้อนี้อยู่ในสถานะสุดท้ายแล้ว ไม่สามารถเปลี่ยนต่อได้
+                  </p>
+                ) : (
+                  <Select
+                    value={statusValue}
+                    onValueChange={(v) => setStatusValue(v as OrderStatus)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statusOptions.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {ORDER_STATUS[s].th}
+                          {s === viewing.status ? " (ปัจจุบัน)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="status-note">หมายเหตุ (ลง log)</Label>
@@ -492,12 +581,16 @@ export default function AdminOrders() {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        itemType="ออเดอร์"
+        title="ลบรายการสั่งซื้อถาวร?"
+        description="รายการสั่งซื้อจะถูกลบออกจากระบบถาวร รวมประวัติสถานะและสลิป — สต็อกสินค้าจะถูกคืนอัตโนมัติ (ยกเว้นรายการสั่งซื้อที่ยกเลิกไปแล้ว)"
+        itemType="รายการสั่งซื้อ"
         itemName={
           pendingDelete?.length === 1
             ? pendingDelete[0].id
             : `${pendingDelete?.length ?? 0} รายการ`
         }
+        confirmLabel="ลบถาวร"
+        loading={deleting}
         onConfirm={confirmDelete}
       />
     </>
